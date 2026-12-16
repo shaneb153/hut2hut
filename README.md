@@ -1,12 +1,13 @@
-# Hut to Hut Trek
+# Hut to Hut maps
 
-An offline web app for the four-day hut-to-hut trek from Siwa Polana to Murowaniec: trail map with GPS, SOS screen, packing list and shared trip costs. It installs to a phone's home screen and works with no signal.
+An offline web app with a home page of routes (Western Tatras hut to hut, and Scafell Pike). Each route has a trail map with GPS, an SOS screen, a packing list and shared trip costs. It installs to a phone's home screen and works with no signal.
 
 ## What's in this folder
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The whole app |
+| `index.html` | The whole app, including every route |
+| `logo.png` | The Hut to Hut logo on the home page |
 | `sw.js` | Keeps the app working offline |
 | `manifest.webmanifest` | Lets phones install it with a name and icon |
 | `icons/`, `fonts/` | App icon and typeface |
@@ -57,3 +58,11 @@ Turn on **airplane mode**, open the app from the home screen and check that:
 - **Credits.** Trail network © OpenStreetMap contributors (ODbL). Map images © MapTiler © OpenStreetMap contributors. Barlow typeface under the SIL Open Font License (`fonts/OFL.txt`).
 
 This app is a planning aid. Carry a paper map and check conditions with TOPR or the Tatra National Park before each day.
+
+## Routes
+
+The app opens on a home page. Each route keeps its own packing list and costs. Open a route and use the layers button to download that route's map; do this once per route.
+
+Links go straight to a route: `.../hut2hut/#tatra` and `.../hut2hut/#scafell`.
+
+Scafell Pike's route line is drawn from published waypoints, so it is approximate. For an exact line, download a GPX file for the walk and use **Route details, Load GPX** on that route.

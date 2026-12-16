@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hut to Hut Trek</title>
-<meta name="theme-color" content="#1E4535">
+<title>Hut to Hut maps</title>
+<meta name="theme-color" content="#29392F">
+<meta name="description" content="Offline route maps, packing lists and trip costs for hut-to-hut and day-hike routes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Hut to Hut Trek">
+<meta name="apple-mobile-web-app-title" content="Hut to Hut">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -193,10 +194,41 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
 .status{font-size:15px;margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
 .meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
 .meter i{display:block;height:100%;background:var(--accent);width:0}
+
+:root{--orange:#9A5427}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--orange:#D98A55}}
+:root[data-theme="dark"]{--orange:#D98A55}
+.kicker{font-family:var(--cond);font-weight:600;font-size:15px;letter-spacing:.07em;text-transform:uppercase;color:var(--orange);margin:2px 0 0}
+.home{display:none;position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--paper)}
+body.is-home .app{display:none}
+body.is-home .home{display:block}
+.home-hero{background:#F3EFE7;padding:14px 16px 10px}
+.home-hero img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.home-body{max-width:640px;margin:0 auto;padding:18px 16px 48px}
+.home-body h1{font-family:var(--cond);font-weight:700;font-size:34px;line-height:1.05;margin:0 0 4px}
+.route-card{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:12px 14px 12px 12px;margin-bottom:12px;min-height:100px}
+.route-card:active{background:var(--paper)}
+.route-card .thumb{flex:none;width:96px;height:72px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+.route-card .thumb svg{display:block;width:100%;height:100%}
+.route-card h2{font-family:var(--cond);font-weight:700;font-size:25px;line-height:1.05;margin:0}
+.route-card .pl{color:var(--ink-2);font-size:14px;margin-top:2px}
+.route-card .meta{font-size:15px;margin-top:6px}
+.route-card .go{margin-left:auto;color:var(--orange);font-size:30px;line-height:1}
+.gbponly #e-curseg,.gbponly #c-ratebox,.gbponly #c-summary .seg{display:none}
+.gbponly #c-form{grid-template-columns:1fr}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;display:none}
 </style>
 </head>
 <body>
+<main class="home" id="home" aria-label="Choose a route">
+  <div class="home-hero"><img src="logo.png" alt="Hut to Hut" width="945" height="230"></div>
+  <div class="home-body">
+    <h1>Hut to Hut maps</h1>
+    <p class="lede">Offline route maps, packing lists and trip costs. Choose a route to open it.</p>
+    <div id="home-cards"></div>
+    <p class="fine">Each route keeps its own packing list and costs on this phone. Open a route, then tap the layers button on the map to save its topographic map for offline use.</p>
+  </div>
+</main>
 <div class="app">
   <div class="panels">
     <!-- MAP -->
@@ -234,10 +266,11 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
     <!-- PACKING -->
     <section class="panel" id="p-pack" aria-label="Packing list">
       <div class="scroll"><div class="wrap">
+        <div class="kicker" data-trip-name></div>
         <h1 class="pagehead">Packing list</h1>
-        <p class="lede">You can add additional items to the list</p>
+        <p class="lede">Add what you're taking and tick things off as they go in the bag. Everything is saved on this phone.</p>
         <div class="addbox" style="grid-template-columns:1fr auto">
-          <input class="inp" id="pk-name" placeholder="Add an item" aria-label="Item name" enterkeyhint="done">
+          <input class="inp" id="pk-name" placeholder="Add an item, e.g. head torch" aria-label="Item name" enterkeyhint="done">
           <button class="btn primary" id="pk-add">Add</button>
         </div>
         <div id="pk-summary"></div>
@@ -249,16 +282,17 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
     <!-- COSTS -->
     <section class="panel" id="p-cost" aria-label="Costs">
       <div class="scroll"><div class="wrap">
+        <div class="kicker" data-trip-name></div>
         <h1 class="pagehead">Trip costs</h1>
-        <p class="lede">Log each cost, who paid it and who it's for. The app works out who owes who. One person keeps the record.</p>
+        <p class="lede">Log each cost, who paid it and who it's for. The app works out who owes whom. One phone keeps the record.</p>
 
         <h3 class="pagehead" style="font-size:22px;margin-top:4px">People</h3>
         <div class="people" id="c-people"></div>
         <div class="row-btns" style="margin-top:0"><button class="btn" id="c-addp">Add person</button></div>
 
         <div class="addbox" style="margin-top:16px" id="c-form">
-          <input class="inp" id="e-desc" aria-label="Description">
-          <div class="seg" role="group" aria-label="Currency of this cost"><button id="e-pln" aria-pressed="true">zł</button><button id="e-gbp" aria-pressed="false">£</button></div>
+          <input class="inp" id="e-desc" placeholder="What was it, e.g. Ornak hut" aria-label="Description">
+          <div class="seg" id="e-curseg" role="group" aria-label="Currency of this cost"><button id="e-pln" aria-pressed="true">zł</button><button id="e-gbp" aria-pressed="false">£</button></div>
           <input class="inp full" id="e-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount (leave empty if still TBC)" aria-label="Amount">
           <label class="full">Paid by<select class="inp" id="e-paid"></select></label>
           <label class="full">Category<select class="inp" id="e-cat"></select></label>
@@ -269,8 +303,8 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
         <div id="c-summary"></div>
         <div id="c-list"></div>
         <div class="row-btns" id="c-tools"></div>
-        <p class="fine">Costs entered in pounds are converted with the rate below, so balances add up in one currency (hopefully).</p>
-        <label style="display:flex;align-items:center;gap:8px;font-size:15px">zł per £1 <input class="inp" id="c-rate" type="number" inputmode="decimal" min="0.1" step="0.01" style="width:96px"></label>
+        <div id="c-ratebox"><p class="fine">Costs entered in pounds are converted with the rate below, so balances always add up in one currency.</p>
+        <label style="display:flex;align-items:center;gap:8px;font-size:15px">zł per £1 <input class="inp" id="c-rate" type="number" inputmode="decimal" min="0.1" step="0.01" style="width:96px"></label></div>
       </div></div>
     </section>
   </div>
@@ -279,6 +313,7 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
     <button role="tab" aria-selected="true" data-p="p-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map<span class="ico-bar"></span></button>
     <button role="tab" aria-selected="false" data-p="p-pack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 8V6a5 5 0 0110 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/><path d="M9 14h6"/></svg>Packing<span class="ico-bar"></span></button>
     <button role="tab" aria-selected="false" data-p="p-cost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Costs<span class="ico-bar"></span></button>
+    <button role="tab" aria-selected="false" id="tab-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Routes<span class="ico-bar"></span></button>
   </nav>
 </div>
 
@@ -287,14 +322,8 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
   <div class="dialog">
     <h2 id="sos-h">Emergency</h2>
     <div class="coords" id="sos-coords"></div>
-    <div class="sosgrid">
-      <a class="btn danger wide" href="tel:985">Call mountain rescue (TOPR) 985</a>
-      <a class="btn danger" href="tel:112">Call 112</a>
-      <a class="btn danger" href="tel:+48601100300">TOPR mobile</a>
-      <a class="btn primary" id="sos-sms" href="#">Text my location</a>
-      <button class="btn" id="sos-share">Share or copy</button>
-    </div>
-    <p class="fine" style="margin-top:12px">112 connects through any mobile network in range, not just your own. If a call won't go through, a text often will. Stay where you are once you've given your position.</p>
+    <div class="sosgrid" id="sos-grid"></div>
+    <p class="fine" id="sos-note" style="margin-top:12px"></p>
     <div class="contact">
       <div style="font-weight:600;margin-bottom:6px">Emergency contact for texts</div>
       <div class="row"><input class="inp" id="ec-name" placeholder="Name" aria-label="Contact name"><input class="inp" id="ec-phone" type="tel" placeholder="Phone, e.g. +44 7700 900123" aria-label="Contact phone number"></div>
@@ -329,6 +358,7 @@ const D2=[[49.23652,19.78853,1148],[49.23653,19.78873,1147],[49.23647,19.78889,1
 const D3=[[49.22904,19.859,1100],[49.22905,19.85937,1099],[49.22917,19.85956,1098],[49.22959,19.85977,1095],[49.22968,19.8599,1095],[49.22973,19.85982,1094],[49.23066,19.85966,1089],[49.23095,19.8594,1087],[49.23141,19.8588,1084],[49.2317,19.85869,1082],[49.23214,19.85864,1079],[49.23313,19.85896,1074],[49.23379,19.85896,1070],[49.2342,19.8596,1067],[49.23604,19.86064,1056],[49.23682,19.86147,1051],[49.23739,19.86182,1047],[49.23767,19.86211,1045],[49.23806,19.86223,1043],[49.23866,19.86259,1039],[49.23906,19.86336,1036],[49.23946,19.86382,1033],[49.23989,19.86397,1030],[49.24027,19.86429,1028],[49.24067,19.86446,1026],[49.241,19.86451,1024],[49.2412,19.86445,1023],[49.24166,19.86406,1020],[49.24248,19.86367,1015],[49.24273,19.86375,1014],[49.24318,19.86412,1012],[49.24393,19.86453,1010],[49.24494,19.86452,1006],[49.24574,19.86502,1003],[49.24657,19.86535,1000],[49.24717,19.86569,998],[49.24816,19.86555,995],[49.24936,19.8651,991],[49.2503,19.86534,988],[49.25162,19.86513,983],[49.25208,19.86583,981],[49.25253,19.8661,979],[49.25291,19.86616,978],[49.25337,19.8664,976],[49.25406,19.86705,973],[49.25487,19.86737,971],[49.25545,19.86744,969],[49.2557,19.86756,968],[49.25604,19.86793,966],[49.25645,19.86814,965],[49.25811,19.86856,959],[49.25848,19.86886,958],[49.25882,19.86937,956],[49.25928,19.86952,955],[49.26027,19.86939,951],[49.25998,19.86906,950],[49.26027,19.86939,953],[49.26094,19.86955,960],[49.26189,19.8693,969],[49.2624,19.86929,974],[49.26366,19.86968,986],[49.26408,19.87004,991],[49.26363,19.87041,995],[49.26341,19.87077,998],[49.26291,19.87072,1003],[49.26274,19.87107,1006],[49.26217,19.87174,1013],[49.26203,19.87233,1017],[49.26184,19.87268,1019],[49.26162,19.87337,1024],[49.26153,19.87434,1030],[49.26109,19.8758,1040],[49.26106,19.87629,1043],[49.26116,19.87711,1049],[49.26131,19.87775,1053],[49.26125,19.87822,1056],[49.26146,19.87916,1062],[49.26147,19.87984,1066],[49.26162,19.88045,1070],[49.26164,19.88082,1072],[49.26159,19.88201,1080],[49.26144,19.88281,1085],[49.26145,19.88376,1091],[49.26122,19.8847,1097],[49.26117,19.88534,1101],[49.26117,19.88561,1103],[49.26133,19.88637,1108],[49.26124,19.88675,1110],[49.26141,19.8882,1120],[49.26122,19.88912,1126],[49.26139,19.88994,1131],[49.26153,19.89019,1133],[49.26212,19.89028,1139],[49.26238,19.89045,1141],[49.26236,19.89091,1144],[49.2621,19.89232,1153],[49.2621,19.89282,1156],[49.26222,19.89343,1160],[49.26179,19.8934,1164],[49.2615,19.8932,1167],[49.26135,19.89321,1169],[49.26107,19.89387,1174],[49.25986,19.89497,1187],[49.26107,19.89387,1186],[49.26135,19.89321,1185],[49.2615,19.8932,1185],[49.26179,19.8934,1185],[49.26222,19.89343,1184],[49.26227,19.89375,1184],[49.26216,19.89437,1184],[49.26193,19.89678,1182],[49.26149,19.8981,1182],[49.26144,19.89841,1181],[49.2615,19.8989,1181],[49.26135,19.89939,1181],[49.26133,19.89969,1181],[49.26149,19.90012,1180],[49.26154,19.90074,1180],[49.26132,19.90115,1180],[49.26124,19.90186,1179],[49.2604,19.90319,1178],[49.26013,19.90377,1178],[49.25982,19.90404,1177],[49.25978,19.90422,1177],[49.2605,19.90437,1177],[49.26068,19.90477,1176],[49.26081,19.90536,1176],[49.26069,19.90616,1175],[49.26086,19.90653,1175],[49.26103,19.90731,1175],[49.26101,19.90749,1175],[49.26083,19.90805,1174],[49.26078,19.90855,1174],[49.26047,19.90913,1173],[49.2602,19.9094,1173],[49.25957,19.91037,1172],[49.25935,19.91085,1172],[49.25904,19.9126,1171],[49.25903,19.91296,1171],[49.25874,19.91404,1170],[49.25856,19.91499,1177],[49.2583,19.91552,1181],[49.25825,19.91591,1184],[49.25837,19.91604,1185],[49.25932,19.91597,1195],[49.25942,19.91638,1198],[49.25935,19.91705,1202],[49.25939,19.91724,1204],[49.25968,19.91731,1207],[49.25982,19.91743,1208],[49.25993,19.91782,1211],[49.26022,19.91842,1216],[49.26041,19.91867,1219],[49.26063,19.9193,1224],[49.26065,19.91962,1226],[49.26052,19.92007,1229],[49.26046,19.92057,1233],[49.26022,19.92086,1236],[49.26031,19.9214,1239],[49.26059,19.92241,1247],[49.26057,19.92301,1251],[49.26097,19.92457,1262],[49.26134,19.92549,1269],[49.26181,19.92642,1277],[49.26246,19.92746,1287],[49.26308,19.92929,1301],[49.26304,19.92966,1303],[49.26289,19.92965,1305],[49.2623,19.92993,1311],[49.26191,19.92998,1298],[49.26195,19.9305,1286],[49.26222,19.9314,1264],[49.2621,19.93211,1247],[49.26212,19.93261,1236],[49.26191,19.93342,1216],[49.26197,19.93484,1184],[49.26217,19.9355,1168],[49.26215,19.9366,1143],[49.26234,19.938,1111],[49.26226,19.9383,1104],[49.26228,19.9385,1099],[49.26263,19.93916,1080],[49.26268,19.94084,1042],[49.26264,19.9411,1043],[49.26282,19.9424,1050],[49.26278,19.94283,1052],[49.26261,19.94329,1055],[49.26259,19.94363,1056],[49.26231,19.94425,1060],[49.26211,19.94491,1064],[49.26199,19.94507,1065],[49.26203,19.94567,1068],[49.26194,19.94628,1071],[49.26171,19.9468,1074],[49.26178,19.9471,1075],[49.2617,19.94733,1077],[49.26138,19.94778,1080],[49.26139,19.94809,1082],[49.26154,19.94834,1083],[49.26158,19.94859,1085],[49.26159,19.94875,1085],[49.26144,19.94896,1087],[49.26155,19.94929,1089],[49.26151,19.94941,1089],[49.26158,19.94968,1091],[49.26156,19.9506,1095],[49.26137,19.95124,1099],[49.26114,19.9515,1101],[49.261,19.95206,1104],[49.26062,19.95236,1107],[49.26031,19.9524,1109],[49.26014,19.95275,1112],[49.25931,19.9528,1118],[49.25908,19.95309,1120],[49.25919,19.9534,1122],[49.25919,19.95369,1123],[49.25933,19.95399,1125],[49.25934,19.95409,1125],[49.25921,19.9543,1127],[49.25923,19.95448,1128],[49.25952,19.95523,1132],[49.25956,19.95567,1134],[49.25939,19.95656,1139],[49.25953,19.9571,1142],[49.25927,19.95805,1147],[49.25951,19.95873,1151],[49.25994,19.95916,1154],[49.26071,19.95929,1160],[49.26092,19.95945,1162],[49.26083,19.9609,1169],[49.26092,19.96128,1171],[49.26128,19.96201,1176],[49.26147,19.96258,1179],[49.26158,19.96334,1183],[49.2616,19.96398,1186],[49.26165,19.96411,1187],[49.26178,19.96415,1188],[49.2624,19.96411,1192],[49.26258,19.96423,1194],[49.26264,19.96445,1195],[49.26242,19.96474,1197],[49.26242,19.96493,1198]];
 const D4=[[49.26242,19.96493,1198],[49.26283,19.96514,1194],[49.26284,19.9653,1193],[49.26271,19.96548,1191],[49.26274,19.96566,1190],[49.26318,19.96596,1185],[49.26328,19.96625,1183],[49.26328,19.96645,1182],[49.2634,19.96684,1179],[49.26317,19.96813,1170],[49.26304,19.9681,1169],[49.26304,19.96777,1167],[49.2629,19.96731,1164],[49.26278,19.96704,1161],[49.2627,19.96702,1161],[49.26252,19.96708,1159],[49.26223,19.9674,1155],[49.26207,19.96745,1154],[49.26217,19.96778,1151],[49.26189,19.9678,1149],[49.26186,19.96791,1148],[49.26207,19.96803,1146],[49.26206,19.96819,1145],[49.26145,19.9681,1139],[49.26106,19.9677,1134],[49.26093,19.96773,1133],[49.26103,19.96802,1131],[49.2616,19.96872,1123],[49.26182,19.96921,1120],[49.26201,19.97061,1110],[49.26224,19.97137,1105],[49.26284,19.97218,1097],[49.26325,19.97302,1090],[49.2641,19.97393,1080],[49.266,19.9767,1054],[49.26694,19.97791,1042],[49.2672,19.97814,1039],[49.2678,19.97834,1033],[49.26795,19.97847,1032],[49.26815,19.97939,1025],[49.26826,19.97963,1023],[49.2695,19.98052,1010],[49.26937,19.98096,1015],[49.26904,19.98139,1023],[49.26899,19.98158,1025],[49.26904,19.9823,1033],[49.26942,19.98324,1045],[49.26951,19.9838,1052],[49.26956,19.98576,1074],[49.26971,19.98605,1078],[49.27007,19.98634,1084],[49.27022,19.98667,1089],[49.26985,19.98671,1095],[49.2689,19.98734,1113],[49.26828,19.98746,1123],[49.26803,19.98733,1128],[49.26791,19.98738,1130],[49.26775,19.98794,1137],[49.26751,19.98841,1143],[49.26737,19.98849,1146],[49.26641,19.98853,1162],[49.26597,19.98843,1170],[49.26562,19.98797,1177],[49.26539,19.98743,1185],[49.26529,19.98672,1193],[49.26528,19.98578,1203],[49.26521,19.98564,1205],[49.2651,19.98575,1207],[49.26482,19.98694,1221],[49.26479,19.98751,1228],[49.26485,19.98814,1235],[49.26475,19.99058,1262],[49.26447,19.99125,1271],[49.26437,19.99166,1276],[49.26432,19.9925,1285],[49.26389,19.99369,1300],[49.26324,19.99405,1312],[49.26291,19.99398,1317],[49.26217,19.99427,1330],[49.26147,19.99544,1348],[49.26049,19.99676,1370],[49.25997,19.99794,1386],[49.25904,19.99956,1410],[49.25872,20.00044,1421],[49.25839,20.00108,1430],[49.25804,20.00149,1437],[49.25717,20.00291,1459],[49.2568,20.00324,1466],[49.25665,20.00333,1469],[49.25629,20.00328,1475],[49.25599,20.00343,1480],[49.25513,20.00339,1495],[49.25492,20.00322,1499],[49.25429,20.00396,1499],[49.25394,20.00462,1499],[49.25366,20.00484,1499],[49.25261,20.00531,1499],[49.25226,20.00566,1499],[49.25159,20.0067,1499],[49.2513,20.00691,1499],[49.25099,20.007,1499],[49.24933,20.00725,1499],[49.24903,20.00739,1499],[49.24875,20.00775,1500],[49.24863,20.00779,1500],[49.24782,20.0078,1500],[49.24719,20.0074,1500],[49.24678,20.00699,1500],[49.24623,20.00666,1500],[49.24578,20.00658,1500],[49.24542,20.00636,1500],[49.24508,20.00628,1500],[49.24491,20.00639,1500],[49.2444,20.00631,1500],[49.2431,20.00559,1500],[49.24305,20.0056,1500],[49.24352,20.00686,1500]];
 
+const D_SC=[[54.45675,-3.26095,75],[54.45504,-3.25007,122],[54.45499,-3.24837,129],[54.45549,-3.246,140],[54.45592,-3.24369,150],[54.45568,-3.24131,229],[54.45552,-3.23843,323],[54.4549,-3.23568,420],[54.45511,-3.23202,540],[54.45571,-3.23088,568],[54.45575,-3.22934,597],[54.45569,-3.22618,655],[54.4576,-3.22342,734],[54.45863,-3.22034,800],[54.45847,-3.21887,820],[54.45699,-3.21789,855],[54.4564,-3.21842,870],[54.45534,-3.21677,902],[54.455,-3.2142,937],[54.45455,-3.21187,969],[54.4542,-3.2115,978]];
 (function(){
 "use strict";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -341,9 +371,9 @@ const cv=n=>css().getPropertyValue(n).trim();
 
 /* ---------- route data ---------- */
 const D1=[[49.276658,19.831387,944],[49.276313,19.830466,941],[49.276042,19.829521,949],[49.275698,19.828126,947],[49.275169,19.827116,946],[49.274915,19.826093,944],[49.274742,19.825458,945],[49.274235,19.82471,953],[49.27266,19.822091,962],[49.271873,19.820753,963],[49.271067,19.819811,969],[49.27053,19.819227,967],[49.269442,19.818028,973],[49.268798,19.81731,974],[49.267982,19.816678,975],[49.26748,19.816297,973],[49.266863,19.816103,970],[49.266163,19.815933,970],[49.26509,19.816076,978],[49.263646,19.816291,982],[49.26205,19.816547,984],[49.261498,19.816462,988],[49.260401,19.815919,982],[49.259531,19.815504,983],[49.258778,19.815144,988],[49.258171,19.815167,997],[49.25725,19.815445,1002],[49.256109,19.815409,999],[49.254171,19.815234,1007],[49.253143,19.815293,1015],[49.252321,19.815224,1009],[49.250834,19.814811,1016],[49.249909,19.814769,1020],[49.249111,19.814462,1029],[49.248089,19.814064,1032],[49.24747,19.813734,1034],[49.246668,19.813096,1044],[49.246128,19.812918,1046],[49.245482,19.812852,1040],[49.245039,19.812346,1044],[49.2447,19.811976,1049],[49.243837,19.811195,1055],[49.243224,19.810793,1060],[49.242732,19.810121,1062],[49.242337,19.809453,1072],[49.241842,19.808463,1075],[49.241567,19.80784,1077],[49.241137,19.807337,1087],[49.240442,19.806826,1091],[49.239877,19.806286,1088],[49.239663,19.805578,1088],[49.2395,19.804611,1087],[49.239323,19.803577,1089],[49.239265,19.803051,1096],[49.238926,19.802055,1096],[49.238735,19.80145,1099],[49.23853,19.800442,1099],[49.238444,19.799702,1103],[49.238332,19.798813,1100],[49.237972,19.798,1096],[49.237465,19.797007,1094],[49.237177,19.795974,1100],[49.236914,19.795323,1103],[49.236532,19.794566,1104],[49.236397,19.793761,1104],[49.236233,19.792634,1111],[49.236315,19.792056,1113],[49.236275,19.791498,1118],[49.236038,19.790949,1121],[49.235922,19.790596,1123],[49.235847,19.78963,1128],[49.235982,19.789191,1133],[49.236471,19.788895,1140],[49.236521,19.788535,1148]];
-const TRAIL_HEX={green:"#1E8C4A",yellow:"#E8B800",black:"#1B1B1B",blue:"#1F5FBF",red:"#D7262E"};
-const DAYS=[
- {n:1,from:"Siwa Polana",to:"Chochołowska hut",full:"Schronisko PTTK na Polanie Chochołowskiej",time:"2:00 h",trails:["green"],track:D1,eleEst:false,
+const TRAIL_HEX={green:"#1E8C4A",yellow:"#E8B800",black:"#1B1B1B",blue:"#1F5FBF",red:"#D7262E",path:"#AF673A"};
+const DAYS_TATRA=[
+ {n:1,from:"Siwa Polana",to:"Chochołowska hut",full:"Schronisko PTTK na Polanie Chochołowskiej",km:6.3,time:"2:00 h",trails:["green"],track:D1,eleEst:false,
   stops:[{name:"Siwa Polana",km:0,t:"0:00"},{name:"Polana Huciska",km:2.4,t:"0:40"},{name:"Dolina Dudowa",km:3.2,t:"0:55"},{name:"Starorobociańska Dolina",km:4.2,t:"1:15"},{name:"Polana Trzydniówka",km:4.9,t:"1:30"},{name:"Polana Chochołowska",km:5.9,t:"1:50"},{name:"Chochołowska hut",km:6.3,t:"2:00",hut:1}],
   notes:["Wide valley road the whole way, gentle and easy to follow.","Buy the Tatra National Park ticket at the Siwa Polana entrance or online.","The valley trail is closed from dusk until 8 am between 1 March and 15 May."]},
  {n:2,from:"Chochołowska hut",to:"Ornak hut",full:"Schronisko PTTK na Hali Ornak",time:"≈3:00 h",trails:["green","yellow"],track:D2,eleEst:true,
@@ -356,25 +386,73 @@ const DAYS=[
   stops:[{name:"Kalatówki hotel",km:0,hut:1},{name:"Kuźnice",ll:[49.2695,19.98052]},{name:"Boczań",ll:[49.2650,19.9880]},{name:"Przełęcz między Kopami",ll:[49.25492,20.00322]},{name:"Murowaniec hut",end:1,hut:1}],
   notes:["Down to Kuźnice, then the blue trail up the Boczań ridge to Hala Gąsienicowa.","Short day: in the afternoon, walk on to Czarny Staw Gąsienicowy lake and back (about 2 km each way).","Day 5: walk out to Kuźnice on the same blue trail, about 1 h 45 min."]}
 ];
-const PLACES=[{name:"Zakopane",ll:[49.2992,19.9496],kind:"town"},{name:"Giewont 1894",ll:[49.2510,19.9338],kind:"peak"},{name:"Kasprowy Wierch 1987",ll:[49.2318,19.9817],kind:"peak"},{name:"Wołowiec 2064",ll:[49.207514,19.763108],kind:"peak"}];
+const PLACES_TATRA=[{name:"Zakopane",ll:[49.2992,19.9496],kind:"town"},{name:"Giewont 1894",ll:[49.2510,19.9338],kind:"peak"},{name:"Kasprowy Wierch 1987",ll:[49.2318,19.9817],kind:"peak"},{name:"Wołowiec 2064",ll:[49.207514,19.763108],kind:"peak"}];
+
+const DAYS_SC=[
+ {n:1,from:"Wasdale Campsite",to:"Scafell Pike summit",full:"Scafell Pike, 978 m, the highest mountain in England",km:4.8,time:"≈3:00 h",trails:["path"],sub:"Footpath via Brown Tongue and Hollow Stones",track:D_SC,eleEst:true,
+  stops:[{name:"Wasdale Campsite",lab:"Campsite",km:0,camp:1},{name:"Lingmell Gill crossing",ll:[54.45592,-3.24369]},{name:"Brown Tongue",ll:[54.45552,-3.23843]},{name:"Hollow Stones",ll:[54.45511,-3.23202]},{name:"Lingmell Col",ll:[54.45863,-3.22034]},{name:"Scafell Pike summit, 978 m",lab:"Summit 978 m",end:1,summit:1}],
+  notes:["Start at the National Trust Wasdale Campsite at the head of Wast Water (grid reference NY 183 075).","Follow the path east beside Lingmell Gill and cross at the stepping stones. Then climb the steep stone steps of Brown Tongue up to Hollow Stones.","From Hollow Stones the path bears north to Lingmell Col, then turns south-east up the broad ridge to the summit cairn.","The upper part is rocky and the path is hard to follow in cloud. Carry a map and compass and know how to use them.","Return the way you came, about 2 to 2½ hours down. Check the mountain weather forecast (MWIS) before you set off.","The drawn line comes from published waypoints, so it is approximate. The distance shown is a one-way estimate."]}
+];
+const PLACES_SC=[{name:"Wasdale Head",ll:[54.4640,-3.2565],kind:"town"},{name:"Lingmell 807",ll:[54.4622,-3.2217],kind:"peak"},{name:"Scafell 964",ll:[54.4481,-3.225],kind:"peak"},{name:"Great End 910",ll:[54.4639,-3.1939],kind:"peak"},{name:"Great Gable 899",ll:[54.482,-3.219],kind:"peak"},{name:"Kirk Fell 802",ll:[54.4831,-3.2419],kind:"peak"},{name:"Yewbarrow 628",ll:[54.4642,-3.2775],kind:"peak"},{name:"Illgill Head 609",ll:[54.4328,-3.2825],kind:"peak"},{name:"Esk Pike 885",ll:[54.4561,-3.18],kind:"peak"}];
+
+/* ---------- routes ---------- */
+const TRIPS=[
+ {id:"tatra",pfx:"tatra.",name:"Western Tatras",place:"Poland",tag:"Hut to hut",origin:[49.25,19.90],days:DAYS_TATRA,places:PLACES_TATRA,net:NET,currencies:["PLN","GBP"],costExample:"Ornak hut",
+  seed:{pack:["Backpack","Water bladder","Fleece","Warm trousers","Slippers","Cash","Sleeping bag","Toothbrush","Toiletries","Snacks","Sunglasses","Sunscreen","Good boots (don't want them falling apart)","Thermals","Rain jacket","Rain cover"],costs:[["Flights","Flights"],["Hostels","Accommodation"],["Transport","Transport"],["Hotel","Accommodation"]]},
+  sos:{place:"in the Western Tatras, Poland",calls:[{label:"Call mountain rescue (TOPR) 985",tel:"985"},{label:"Call 112",tel:"112"},{label:"TOPR mobile",tel:"+48601100300"}],note:"112 connects through any mobile network in range, not just your own. If a call won't go through, a text often will. Stay where you are once you've given your position."}},
+ {id:"scafell",pfx:"scafell.",name:"Scafell Pike",place:"Lake District, England",tag:"Wasdale Campsite to the summit",origin:[54.455,-3.235],days:DAYS_SC,places:PLACES_SC,net:null,currencies:["GBP"],costExample:"Campsite pitch",grid:true,approx:true,
+  seed:{pack:[],costs:[]},
+  sos:{place:"on Scafell Pike, Lake District, England",calls:[{label:"Call 999 and ask for Police, then Mountain Rescue",tel:"999"},{label:"Call 112",tel:"112"}],note:"999 and 112 both work on any mobile network in range, even if your own network has no signal. Say you are on Scafell Pike and give the grid reference. If the call won't connect, try again from higher ground or text a friend your position. Stay where you are once you've given it."}}
+];
+const TRIP=TRIPS.find(t=>"#"+t.id===location.hash);
+window.addEventListener("hashchange",()=>location.reload());
+function hav(a,b){const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function trackKm(d){if(d.km)return d.km;let m=0;for(let i=1;i<d.track.length;i++)m+=hav(d.track[i-1],d.track[i]);return m/1000}
+function thumb(t){
+  const cl=Math.cos(t.days[0].track[0][0]*Math.PI/180),P=d=>d.track.map(p=>[p[1]*cl,-p[0]]);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;t.days.forEach(d=>P(d).forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));
+  const w=96,h=72,pad=9,sc=Math.min((w-pad*2)/((x1-x0)||1),(h-pad*2)/((y1-y0)||1)),ox=(w-(x1-x0)*sc)/2,oy=(h-(y1-y0)*sc)/2;
+  const lines=t.days.map(d=>{const pts=P(d).map(p=>((p[0]-x0)*sc+ox).toFixed(1)+","+((p[1]-y0)*sc+oy).toFixed(1)).join(" "),col=TRAIL_HEX[d.trails[d.trails.length-1]];
+    return `<polyline points="${pts}" fill="none" stroke="#17221C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`}).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${lines}</svg>`;
+}
+function initHome(){
+  document.body.classList.add("is-home");document.title="Hut to Hut maps";
+  $("#home-cards").innerHTML=TRIPS.map(t=>{const km=t.days.reduce((s,d)=>s+trackKm(d),0),n=t.days.length;
+    return `<button class="route-card" data-id="${t.id}" aria-label="Open ${esc(t.name)}"><span class="thumb">${thumb(t)}</span><span><h2>${esc(t.name)}</h2><div class="pl">${esc(t.place)}</div><div class="meta">${n} ${n===1?"day":"days"}, ${n===1?"about "+Math.round(km)+" km one way":Math.round(km)+" km"}. ${esc(t.tag)}</div></span><span class="go" aria-hidden="true">›</span></button>`}).join("");
+  $("#home-cards").querySelectorAll(".route-card").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+if(!TRIP){initHome();return}
+const PFX=TRIP.pfx,DAYS=TRIP.days,PLACES=TRIP.places;
+document.title="Hut to Hut · "+TRIP.name;
+document.querySelectorAll("[data-trip-name]").forEach(e=>e.textContent=TRIP.name);
+$("#e-desc").placeholder="What was it, e.g. "+TRIP.costExample;
+(function buildSOS(){
+  const items=TRIP.sos.calls.map(c=>`<a class="btn danger" href="tel:${esc(c.tel)}">${esc(c.label)}</a>`);
+  items.push('<a class="btn primary" id="sos-sms" href="#">Text my location</a>','<button class="btn" id="sos-share">Share or copy</button>');
+  $("#sos-grid").innerHTML=items.map((h,i)=>(i===0||(i===items.length-1&&(items.length-1)%2===1))?h.replace('class="btn','class="wide btn'):h).join("");
+  $("#sos-note").textContent=TRIP.sos.note;
+})();
 
 /* ---------- geometry ---------- */
-const LAT0=49.25,LON0=19.90,KX=111320*Math.cos(LAT0*Math.PI/180),KY=110574;
+const LAT0=TRIP.origin[0],LON0=TRIP.origin[1],KX=111320*Math.cos(LAT0*Math.PI/180),KY=110574;
 const toXY=(lat,lon)=>[(lon-LON0)*KX,(LAT0-lat)*KY];
 const toLL=(x,y)=>[LAT0-y/KY,LON0+x/KX];
 // decode trail network
 const NETL=[];
-for(const col in NET){NET[col].forEach(a=>{let la=0,lo=0;const xy=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+for(const col in (TRIP.net||{})){TRIP.net[col].forEach(a=>{let la=0,lo=0;const xy=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(let i=0;i<a.length;i+=2){la+=a[i];lo+=a[i+1];const p=toXY(la/1e5,lo/1e5);xy.push(p);x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}
   NETL.push({col,xy,bb:[x0,y0,x1,y1]})})}
 
 function prep(day){
-  const gpx=store.get("tatra.gpx.d"+day.n,null);day.gpx=!!gpx;
+  const gpx=store.get(PFX+"gpx.d"+day.n,null);day.gpx=!!gpx;
   const pts=gpx||day.track;
   day.xy=pts.map(p=>toXY(p[0],p[1]));day.ele=pts.map(p=>p[2]==null?0:p[2]);
   day.cum=[0];for(let i=1;i<day.xy.length;i++){const a=day.xy[i-1],b=day.xy[i];day.cum.push(day.cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
   day.len=day.cum[day.cum.length-1];
-  const sc=day.n===1&&!day.gpx?6300/day.len:1; // day 1 stop km are official trail-sign distances
+  day.scale=day.km&&!day.gpx?day.km*1000/day.len:1; // published distance, used for display
+  const sc=day.scale;
   day.stopsAt=day.stops.map(s=>{let along;
     if(s.end)along=day.len;else if(s.ll)along=nearest(day,toXY(s.ll[0],s.ll[1])).along;else along=Math.min(day.len,s.km*1000/sc);
     return {...s,along,xy:pointAt(day,along)}});
@@ -387,7 +465,7 @@ const fmtKm=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1)+" km";
 const kmStr=m=>(m/1000).toFixed(1)+" km";
 
 /* ---------- state ---------- */
-let active=store.get("tatra.day",1);if(!DAYS.find(d=>d.n===active))active=1;
+let active=store.get(PFX+"day",1);if(!DAYS.find(d=>d.n===active))active=1;
 const view={cx:0,cy:0,mpp:10};let W=0,H=0,DPR=1;
 let me=null,meTime=null,meSim=false,follow=false,watchId=null,simTimer=null,simAlong=0,posAlong=null;
 const mapEl=$("#map"),canvas=$("#cv"),ctx=canvas.getContext("2d");
@@ -440,7 +518,7 @@ function drawTiles(x0,y0,x1,y1){
 }
 function routeTiles(){
   let s=90,n=-90,w=180,e=-180;DAYS.forEach(d=>d.xy.forEach(p=>{const ll=toLL(p[0],p[1]);s=Math.min(s,ll[0]);n=Math.max(n,ll[0]);w=Math.min(w,ll[1]);e=Math.max(e,ll[1])}));
-  s-=.0135;n+=.0135;w-=.02;e+=.02;const out=[];
+  const pl=DAYS.length===1?.03:.0135,po=DAYS.length===1?.045:.02;s-=pl;n+=pl;w-=po;e+=po;const out=[];
   for(let z=TZMIN;z<=TZMAX;z++){const x0=Math.floor(lon2x(w,z)),x1=Math.floor(lon2x(e,z)),y0=Math.floor(lat2y(n,z)),y1=Math.floor(lat2y(s,z));for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)out.push([z,x,y])}
   return out;
 }
@@ -482,9 +560,13 @@ function render(){
     ctx.strokeStyle=TRAIL_HEX[d.trails[d.trails.length-1]];ctx.lineWidth=3.6*w;ctx.stroke();ctx.globalAlpha=1});
   // stops
   order.forEach(d=>{const act=d.n===active;d.stopsAt.forEach(s=>{const X=sx(s.xy[0]),Y=sy(s.xy[1]);if(X<-80||X>W+80||Y<-60||Y>H+60)return;
-    if(s.hut){ctx.fillStyle=C.ink;ctx.strokeStyle=C.paper;ctx.lineWidth=2;roundRect(X-9,Y-9,18,18,3);ctx.fill();ctx.stroke();
-      ctx.fillStyle=C.paper;ctx.beginPath();ctx.moveTo(X-5,Y+2);ctx.lineTo(X,Y-4);ctx.lineTo(X+5,Y+2);ctx.lineTo(X+5,Y+5);ctx.lineTo(X-5,Y+5);ctx.closePath();ctx.fill();
-      if(act||view.mpp<14)text(s.name,X+14,Y+5,15,700,C,"left",COND)}
+    if(s.hut||s.camp||s.summit){ctx.fillStyle=C.ink;ctx.strokeStyle=C.paper;ctx.lineWidth=2;roundRect(X-9,Y-9,18,18,3);ctx.fill();ctx.stroke();
+      ctx.fillStyle=C.paper;ctx.beginPath();
+      if(s.summit){ctx.moveTo(X-6,Y+5);ctx.lineTo(X-1.5,Y-5);ctx.lineTo(X+1,Y-1);ctx.lineTo(X+3,Y-4);ctx.lineTo(X+6.5,Y+5)}
+      else if(s.camp){ctx.moveTo(X-6,Y+5);ctx.lineTo(X,Y-5);ctx.lineTo(X+6,Y+5)}
+      else{ctx.moveTo(X-5,Y+2);ctx.lineTo(X,Y-4);ctx.lineTo(X+5,Y+2);ctx.lineTo(X+5,Y+5);ctx.lineTo(X-5,Y+5)}
+      ctx.closePath();ctx.fill();
+      if(act||view.mpp<14){ctx.font=`700 15px ${COND}`;const lb=s.lab||s.name,tw=ctx.measureText(lb).width;if(X+14+tw>W-64)text(lb,X-14,Y+5,15,700,C,"right",COND);else text(lb,X+14,Y+5,15,700,C,"left",COND)}}
     else if(act){ctx.fillStyle=C.paper;ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,5,0,7);ctx.fill();ctx.stroke();if(view.mpp<9)text(s.name,X+10,Y+4,13,600,C,"left",COND)}})});
   // me
   if(me){const X=sx(me.xy[0]),Y=sy(me.xy[1]),r=Math.max(8,me.acc/view.mpp);
@@ -496,7 +578,7 @@ function render(){
   const px=L/view.mpp,by=H-(sheetH()+16);
   ctx.fillStyle=C.ink;ctx.fillRect(12,by-6,px,6);ctx.fillStyle=C.paper;ctx.fillRect(12+px/2,by-5,px/2-1,4);
   text(L>=1000?L/1000+" km":L+" m",12,by-11,13,600,C,"left",COND);
-  text(topo?((tileCfg.custom||"").trim()?"Map tiles: your provider. Trails © OpenStreetMap contributors":"© MapTiler © OpenStreetMap contributors"):"Trails © OpenStreetMap contributors",W-10,by,11,500,C,"right",cv("--sans"),C.ink2);
+  text(topo?((tileCfg.custom||"").trim()?"Map tiles: your provider. Trails © OpenStreetMap contributors":"© MapTiler © OpenStreetMap contributors"):(TRIP.net?"Trails © OpenStreetMap contributors":""),W-10,by,11,500,C,"right",cv("--sans"),C.ink2);
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function text(t,x,y,size,weight,C,align,fam,fill){ctx.font=`${weight} ${size}px ${fam}`;ctx.textAlign=align;ctx.lineWidth=4;ctx.strokeStyle=C.halo;ctx.lineJoin="round";ctx.strokeText(t,x,y);ctx.fillStyle=fill||C.ink;ctx.fillText(t,x,y)}
@@ -504,7 +586,7 @@ function sheetH(){return $("#sheet").offsetHeight}
 function fitDay(n){
   const pts=DAYS.find(d=>d.n===n).xy;let a=Infinity,b=Infinity,c=-Infinity,e=-Infinity;pts.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);e=Math.max(e,p[1])});
   W=mapEl.clientWidth;H=mapEl.clientHeight;const top=74,bot=sheetH()+40;
-  view.mpp=Math.min(60,Math.max(1,Math.max((c-a)/(W-200),(e-b)/Math.max(80,H-top-bot))));
+  view.mpp=Math.min(60,Math.max(1,Math.max((c-a)/(W-150),(e-b)/Math.max(80,H-top-bot))));
   view.cx=(a+c)/2+30*view.mpp;view.cy=(b+e)/2+(bot-top)/2*view.mpp;draw();
 }
 function zoomAt(px,py,f){if(follow&&me){px=sx(me.xy[0]);py=sy(me.xy[1])}const wx=view.cx+(px-W/2)*view.mpp,wy=view.cy+(py-H/2)*view.mpp;view.mpp=Math.min(80,Math.max(.6,view.mpp/f));view.cx=wx-(px-W/2)*view.mpp;view.cy=wy-(py-H/2)*view.mpp;draw()}
@@ -528,20 +610,20 @@ const cap=t=>t[0].toUpperCase()+t.slice(1);
 function blaze(c){return `<span class="blaze" aria-hidden="true"><b></b><b style="background:${TRAIL_HEX[c]}"></b><b></b></span>`}
 function renderChips(){$("#chips").innerHTML=DAYS.map(d=>`<button class="chip" aria-pressed="${d.n===active}" data-n="${d.n}">${blaze(d.trails[d.trails.length-1])}Day ${d.n}</button>`).join("");
   $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>selectDay(+b.dataset.n,true))}
-function selectDay(n,fit){if(fit){stopSim();setFollow(false)}active=n;posAlong=null;store.set("tatra.day",n);renderChips();renderSheet();if(fit)fitDay(n);else draw()}
+function selectDay(n,fit){if(fit){stopSim();setFollow(false)}active=n;posAlong=null;store.set(PFX+"day",n);renderChips();renderSheet();if(fit)fitDay(n);else draw()}
 function renderSheet(){
   const d=DAYS.find(x=>x.n===active);
   $("#s-title").textContent=`${d.from} to ${d.to}`;
-  $("#s-sub").textContent=d.trails.map(cap).join(" then ")+" trail";
-  $("#s-stats").innerHTML=[[kmStr(d.n===1&&!d.gpx?6300:d.len),"distance"],[d.time,"walking"],[(d.eleEst&&!d.gpx?"≈":"")+"+"+Math.round(d.up/10)*10+" m","climb"],[(d.eleEst&&!d.gpx?"≈":"")+"−"+Math.round(d.dn/10)*10+" m","descent"]].map(s=>`<div class="stat"><strong>${s[0]}</strong><span>${s[1]}</span></div>`).join("");
+  $("#s-sub").textContent=d.sub||d.trails.map(cap).join(" then ")+" trail";
+  $("#s-stats").innerHTML=[[(TRIP.approx&&!d.gpx?"≈":"")+kmStr(d.km&&!d.gpx?d.km*1000:d.len),"distance"],[d.time,"walking"],[(d.eleEst&&!d.gpx?"≈":"")+"+"+Math.round(d.up/10)*10+" m","climb"],(Math.round(d.dn/10)*10<20?[Math.round(Math.max(...d.ele))+" m","high point"]:[(d.eleEst&&!d.gpx?"≈":"")+"−"+Math.round(d.dn/10)*10+" m","descent"])].map(s=>`<div class="stat"><strong>${s[0]}</strong><span>${s[1]}</span></div>`).join("");
   renderProfile();
   $("#s-route").innerHTML=`<p class="sub" style="margin:6px 0 0">${esc(d.full)}</p>
-    <ol class="stops">${d.stopsAt.map(s=>`<li class="${s.hut?"hut":""}"><span>${esc(s.name)}</span><span class="km">${kmStr(s.along*(d.n===1&&!d.gpx?6300/d.len:1))}${s.t?", "+s.t:""}</span></li>`).join("")}</ol>
+    <ol class="stops">${d.stopsAt.map(s=>`<li class="${s.hut||s.camp||s.summit?"hut":""}"><span>${esc(s.name)}</span><span class="km">${kmStr(s.along*d.scale)}${s.t?", "+s.t:""}</span></li>`).join("")}</ol>
     <ul class="notes">${d.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
     <p class="sub" style="margin-top:10px">${d.gpx?"Using your GPX file for this day.":"Have a GPX file for this day? Load it to replace the line."}</p>
     <div class="row-btns"><label class="btn filebtn">${d.gpx?"Replace GPX":"Load GPX"}<input type="file" accept=".gpx,application/gpx+xml,text/xml" id="gpxin"></label>${d.gpx?`<button class="btn" id="gpxclr">Remove GPX</button>`:""}</div>`;
   $("#gpxin").onchange=e=>loadGpx(e.target.files[0],d.n);
-  if($("#gpxclr"))$("#gpxclr").onclick=()=>{store.del("tatra.gpx.d"+d.n);prep(d);renderSheet();draw()};
+  if($("#gpxclr"))$("#gpxclr").onclick=()=>{store.del(PFX+"gpx.d"+d.n);prep(d);renderSheet();draw()};
   if(me)updateProgress();else updatePill();
 }
 function renderProfile(){
@@ -555,7 +637,7 @@ function renderProfile(){
 function loadGpx(f,n){if(!f)return;f.text().then(txt=>{const doc=new DOMParser().parseFromString(txt,"application/xml");let pts=[...doc.getElementsByTagName("trkpt")];if(!pts.length)pts=[...doc.getElementsByTagName("rtept")];
   const arr=pts.map(p=>{const e=p.getElementsByTagName("ele")[0];return [+p.getAttribute("lat"),+p.getAttribute("lon"),e?+e.textContent:null]}).filter(p=>isFinite(p[0])&&isFinite(p[1]));
   if(arr.length<2){toast("No track points found in that file");return}
-  const step=Math.max(1,Math.floor(arr.length/1500));store.set("tatra.gpx.d"+n,arr.filter((_,i)=>i%step===0||i===arr.length-1));
+  const step=Math.max(1,Math.floor(arr.length/1500));store.set(PFX+"gpx.d"+n,arr.filter((_,i)=>i%step===0||i===arr.length-1));
   const d=DAYS.find(x=>x.n===n);prep(d);renderSheet();fitDay(n);toast("GPX loaded for Day "+n)})}
 $("#handle").onclick=()=>{const c=$("#sheet").classList.toggle("collapsed");$("#handle").setAttribute("aria-expanded",!c);draw()};
 
@@ -569,15 +651,15 @@ function onFix(lat,lon,acc,heading,sim){
 function updateProgress(){
   if(!me)return;const d=DAYS.find(x=>x.n===active),nr=nearest(d,me.xy);
   let other=null;DAYS.forEach(o=>{if(o.n!==active){const r=nearest(o,me.xy);if(r.dist<60&&(!other||r.dist<other.dist))other={n:o.n,dist:r.dist}}});
-  const off=nr.dist>Math.max(80,me.acc*1.5);posAlong=off?null:nr.along;
+  const off=nr.dist>Math.max(TRIP.approx&&!d.gpx?160:80,me.acc*1.5);posAlong=off?null:nr.along;
   const next=d.stopsAt.find(s=>s.along>nr.along+20),g=$("#s-gps");
-  if(off)g.innerHTML=`<b>${fmtKm(nr.dist)} from the Day ${d.n} route.</b>`+(other?` You look to be on Day ${other.n}.`:" Head back to the marked trail.");
-  else g.innerHTML=`<b>${fmtKm(nr.along)}</b> walked, <b>${fmtKm(d.len-nr.along)}</b> to ${esc(d.to)}`+(next&&!next.hut?`. Next: ${esc(next.name)} in ${fmtKm(next.along-nr.along)}`:"")+".";
+  if(off)g.innerHTML=`<b>${fmtKm(nr.dist)} from ${DAYS.length===1?"the route":"the Day "+d.n+" route"}.</b>`+(other?` You look to be on Day ${other.n}.`:" Head back to the marked trail.");
+  else g.innerHTML=`<b>${fmtKm(nr.along*d.scale)}</b> walked, <b>${fmtKm((d.len-nr.along)*d.scale)}</b> to ${esc(d.to)}`+(next&&!next.hut&&!next.end?`. Next: ${esc(next.name)} in ${fmtKm((next.along-nr.along)*d.scale)}`:"")+".";
   updatePill(off?nr.dist:null,other);renderProfile();
 }
 function updatePill(offDist,other){
   let h="";
-  if(tileTemplate()&&!store.get("tatra.tiles.done",null)&&navigator.onLine&&!dl)h+=`<div id="dlprompt" style="cursor:pointer"><b>Save the topo map for offline use.</b> Tap here, then Download.</div>`;if(offDist!=null)h+=`<div class="warn" role="alert">Off route by ${fmtKm(offDist)}${other?`. Switch to Day ${other.n}?`:""}</div>`;
+  if(tileTemplate()&&!store.get(PFX+"tiles.done",null)&&navigator.onLine&&!dl)h+=`<div id="dlprompt" style="cursor:pointer"><b>Save the topo map for offline use.</b> Tap here, then Download.</div>`;if(TRIP.approx)h+=`<div>Approximate route line. Follow the path shown on the map.</div>`;if(offDist!=null)h+=`<div class="warn" role="alert">Off route by ${fmtKm(offDist)}${other?`. Switch to Day ${other.n}?`:""}</div>`;
   $("#pill").innerHTML=h;const dp=$("#dlprompt");if(dp)dp.onclick=()=>$("#setb").click();const w=$("#pill .warn");if(w&&other){w.style.cursor="pointer";w.onclick=()=>selectDay(other.n,false)}
 }
 function watchGPS(){
@@ -600,20 +682,41 @@ $("#b-sim").onclick=()=>{if(simTimer){stopSim();return}
 
 /* ---------- SOS ---------- */
 const dms=(v,pos,neg)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return `${d}°${String(m).padStart(2,"0")}′${s.toFixed(1).padStart(4,"0")}″${v>=0?pos:neg}`};
+
+// WGS84 latitude/longitude to an 8-figure Ordnance Survey grid reference (Helmert transform, good to a few metres)
+function osGrid(lat,lon){
+  const rad=Math.PI/180,φ=lat*rad,λ=lon*rad,a=6378137,f=1/298.257223563,e2=2*f-f*f,sφ=Math.sin(φ),cφ=Math.cos(φ),ν=a/Math.sqrt(1-e2*sφ*sφ);
+  const x1=ν*cφ*Math.cos(λ),y1=ν*cφ*Math.sin(λ),z1=ν*(1-e2)*sφ;
+  const tx=-446.448,ty=125.157,tz=-542.060,s1=1+20.4894e-6,as=Math.PI/(180*3600),rx=-0.1502*as,ry=-0.2470*as,rz=-0.8421*as;
+  const x2=tx+x1*s1-y1*rz+z1*ry,y2=ty+x1*rz+y1*s1-z1*rx,z2=tz-x1*ry+y1*rx+z1*s1;
+  const A=6377563.396,B=6356256.909,E2=1-(B*B)/(A*A),p=Math.hypot(x2,y2);let φb=Math.atan2(z2,p*(1-E2));
+  for(let i=0;i<12;i++){const n=A/Math.sqrt(1-E2*Math.sin(φb)**2),pn=Math.atan2(z2+E2*n*Math.sin(φb),p);if(Math.abs(pn-φb)<1e-12){φb=pn;break}φb=pn}
+  const λb=Math.atan2(y2,x2),F0=0.9996012717,φ0=49*rad,λ0=-2*rad,N0=-100000,E0=400000,n=(A-B)/(A+B),n2=n*n,n3=n2*n;
+  const sb=Math.sin(φb),cb=Math.cos(φb),tb=Math.tan(φb),νT=A*F0/Math.sqrt(1-E2*sb*sb),ρ=A*F0*(1-E2)*Math.pow(1-E2*sb*sb,-1.5),η2=νT/ρ-1;
+  const Ma=(1+n+(5/4)*n2+(5/4)*n3)*(φb-φ0),Mb=(3*n+3*n2+(21/8)*n3)*Math.sin(φb-φ0)*Math.cos(φb+φ0),Mc=((15/8)*n2+(15/8)*n3)*Math.sin(2*(φb-φ0))*Math.cos(2*(φb+φ0)),Md=(35/24)*n3*Math.sin(3*(φb-φ0))*Math.cos(3*(φb+φ0));
+  const M=B*F0*(Ma-Mb+Mc-Md),c3=cb**3,c5=cb**5,t2=tb*tb,t4=t2*t2;
+  const I=M+N0,II=(νT/2)*sb*cb,III=(νT/24)*sb*c3*(5-t2+9*η2),IIIA=(νT/720)*sb*c5*(61-58*t2+t4),IV=νT*cb,V=(νT/6)*c3*(νT/ρ-t2),VI=(νT/120)*c5*(5-18*t2+t4+14*η2-58*t2*η2);
+  const dl=λb-λ0,N=I+II*dl**2+III*dl**4+IIIA*dl**6,E=E0+IV*dl+V*dl**3+VI*dl**5;
+  const e100=Math.floor(E/100000),n100=Math.floor(N/100000);if(e100<0||e100>6||n100<0||n100>12)return "";
+  let l1=(19-n100)-(19-n100)%5+Math.floor((e100+10)/5),l2=(19-n100)*5%25+e100%5;if(l1>7)l1++;if(l2>7)l2++;
+  const pad=v=>String(Math.floor((v%100000)/10)).padStart(4,"0");
+  return String.fromCharCode(65+l1,65+l2)+" "+pad(E)+" "+pad(N);
+}
 function placeText(){
   if(!me)return "";let best=null;
   DAYS.forEach(d=>d.stopsAt.forEach(s=>{const dist=Math.hypot(s.xy[0]-me.xy[0],s.xy[1]-me.xy[1]);if(!best||dist<best.dist)best={dist,name:s.name,day:d.n}}));
-  return best&&best.dist<3000?`${fmtKm(best.dist)} from ${best.name} (Day ${best.day} route)`:"";
+  return best&&best.dist<3000?`${fmtKm(best.dist)} from ${best.name} ${DAYS.length===1?"":"(Day "+best.day+" route)"}`:"";
 }
 function sosMessage(){
-  const lat=me.lat.toFixed(5),lon=me.lon.toFixed(5),t=meTime.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),pl=placeText();
-  return `SOS - hiker needs help in the Western Tatras, Poland. Position ${lat}, ${lon} (accuracy ${Math.round(me.acc)} m) at ${t}.${pl?" About "+pl+".":""} Map: https://maps.google.com/?q=${lat},${lon}`;
+  const lat=me.lat.toFixed(5),lon=me.lon.toFixed(5),t=meTime.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),pl=placeText(),gr=TRIP.grid?osGrid(me.lat,me.lon):"";
+  return `SOS - hiker needs help ${TRIP.sos.place}. ${gr?"Grid ref "+gr+". ":""}Position ${lat}, ${lon} (accuracy ${Math.round(me.acc)} m) at ${t}.${pl?" About "+pl+".":""} Map: https://maps.google.com/?q=${lat},${lon}`;
 }
 function renderSOS(errMsg){
   const box=$("#sos-coords");
   if(!me){box.innerHTML=`<div class="big" style="font-size:22px">Finding your position…</div><div class="small">${errMsg?esc(errMsg):"Stay in the open if you can. GPS works without phone signal."}</div>`;$("#sos-sms").setAttribute("href","#");return}
   const age=Math.round((Date.now()-meTime)/1000),pl=placeText();
   box.innerHTML=`<div class="big">${me.lat.toFixed(5)}, ${me.lon.toFixed(5)}</div>
+    ${TRIP.grid&&osGrid(me.lat,me.lon)?`<div class="big" style="font-size:24px;margin-top:6px">${osGrid(me.lat,me.lon)}</div><div class="small">Ordnance Survey grid reference</div>`:""}
     <div class="small">${dms(me.lat,"N","S")} ${dms(me.lon,"E","W")}</div>
     <div class="small">Accurate to ${Math.round(me.acc)} m, ${age<60?"updated just now":"updated "+Math.round(age/60)+" min ago"}${meSim?". Simulated position":""}</div>
     ${pl?`<div class="small" style="color:var(--ink);font-weight:600">About ${esc(pl)}</div>`:""}`;
@@ -631,18 +734,17 @@ $("#sos-share").onclick=()=>{if(!me){toast("Waiting for a GPS position");return}
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied")).catch(()=>{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Copied")}catch(e){}a.remove()})}
 
 /* ---------- people (shared by packing + costs) ---------- */
-let people=store.get("tatra.people.v2",null)||[{id:uid(),name:"Me"}];
-const savePeople=()=>store.set("tatra.people.v2",people);
+let people=store.get(PFX+"people.v2",null)||[{id:uid(),name:"Me"}];
+const savePeople=()=>store.set(PFX+"people.v2",people);
 const pname=id=>(people.find(p=>p.id===id)||{name:"Unknown"}).name;
 
 /* ---------- packing ---------- */
-let pack=store.get("tatra.pack",[]);
-const savePack=()=>store.set("tatra.pack",pack);
+let pack=store.get(PFX+"pack",[]);
+const savePack=()=>store.set(PFX+"pack",pack);
 // Starter list: added once on a phone's first run. Delete or change anything you like; it won't come back.
-if(!store.get("tatra.seed.pack.v1",false)){
-  ["Backpack","Water bladder","Fleece","Warm trousers","Slippers","Cash","Sleeping bag","Toothbrush","Toiletries","Snacks","Sunglasses","Sunscreen","Good boots (don't want them falling apart)","Thermals","Rain jacket","Rain cover"]
-  .forEach(name=>pack.push({id:uid(),name,packed:false}));
-  savePack();store.set("tatra.seed.pack.v1",true);
+if(TRIP.seed.pack.length&&!store.get(PFX+"seed.pack.v1",false)){
+  TRIP.seed.pack.forEach(name=>pack.push({id:uid(),name,packed:false}));
+  savePack();store.set(PFX+"seed.pack.v1",true);
 }
 if(pack.some(i=>i.name==="Good boots (check soles and stitching)")){pack.forEach(i=>{if(i.name==="Good boots (check soles and stitching)")i.name="Good boots (don't want them falling apart)"});savePack()}
 function addPack(){const name=$("#pk-name").value.trim();if(!name){$("#pk-name").focus();return}
@@ -673,14 +775,15 @@ function renderPack(){
 /* ---------- costs ---------- */
 const EX_CATS=["Flights","Accommodation","Huts","Food","Transport","Park fees","Gear","Other"];
 const CAT_COL={"Flights":"#B5533C","Accommodation":"#2E8B8B","Huts":"#23503D","Food":"#C08A1E","Transport":"#1F5FBF","Park fees":"#7A9B3A","Gear":"#7A6F9B","Other":"#8A8F8C"};
-let exps=store.get("tatra.exps",[]),rate=store.get("tatra.rate",5.0),showCur=store.get("tatra.showcur","PLN");
-let editId=null,formCur="PLN",formSplit=null;
-const saveExps=()=>store.set("tatra.exps",exps);
+const GBP_ONLY=TRIP.currencies.length===1;if(GBP_ONLY){document.body.classList.add("gbponly");$("#e-amt").placeholder="Amount in £ (leave empty if still TBC)"}
+let exps=store.get(PFX+"exps",[]),rate=GBP_ONLY?1:store.get(PFX+"rate",5.0),showCur=GBP_ONLY?"GBP":store.get(PFX+"showcur","PLN");
+let editId=null,formCur=GBP_ONLY?"GBP":"PLN",formSplit=null;
+const saveExps=()=>store.set(PFX+"exps",exps);
 // Starter costs with amounts still to be confirmed. Tap one to fill in the amount and who paid.
-if(!store.get("tatra.seed.cost.v1",false)){
+if(TRIP.seed.costs.length&&!store.get(PFX+"seed.cost.v1",false)){
   const base=Date.now();
-  [["Flights","Flights"],["Hostels","Accommodation"],["Transport","Transport"],["Hotel","Accommodation"]].forEach(([desc,cat],i)=>exps.push({id:uid(),desc,amt:null,cur:"PLN",paid:"",split:[],all:true,cat,ts:base-i}));
-  saveExps();store.set("tatra.seed.cost.v1",true);
+  TRIP.seed.costs.forEach(([desc,cat],i)=>exps.push({id:uid(),desc,amt:null,cur:TRIP.currencies[0],paid:"",split:[],all:true,cat,ts:base-i}));
+  saveExps();store.set(PFX+"seed.cost.v1",true);
 }
 const toPLN=e=>e.amt==null?0:(e.cur==="GBP"?e.amt*rate:e.amt);
 const splitOf=e=>e.all?people.map(p=>p.id):e.split.filter(id=>people.some(p=>p.id===id));
@@ -688,7 +791,7 @@ const amtStr=e=>e.amt==null?"TBC":(e.cur==="GBP"?"£"+e.amt.toFixed(2):e.amt.toF
 const money=v=>showCur==="GBP"?"£"+(v/rate).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2}):v.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł";
 $("#e-cat").innerHTML=EX_CATS.map(c=>`<option>${c}</option>`).join("");
 $("#c-rate").value=rate;
-$("#c-rate").oninput=e=>{const v=parseFloat(e.target.value);if(v>0){rate=v;store.set("tatra.rate",rate);renderCostSummary()}};
+$("#c-rate").oninput=e=>{const v=parseFloat(e.target.value);if(v>0){rate=v;store.set(PFX+"rate",rate);renderCostSummary()}};
 function setFormCur(c){formCur=c;$("#e-pln").setAttribute("aria-pressed",c==="PLN");$("#e-gbp").setAttribute("aria-pressed",c==="GBP")}
 $("#e-pln").onclick=()=>setFormCur("PLN");$("#e-gbp").onclick=()=>setFormCur("GBP");
 function renderPeople(){
@@ -708,7 +811,7 @@ function renderForm(keep){
   $("#e-split").innerHTML=people.map(p=>`<button aria-pressed="${formSplit.includes(p.id)}" data-id="${p.id}">${esc(p.name)}</button>`).join("")+(people.length>1?`<button data-all="1">Everyone</button>`:"");
   $("#e-split").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.all)formSplit=people.map(p=>p.id);else{const id=b.dataset.id;formSplit=formSplit.includes(id)?formSplit.filter(x=>x!==id):[...formSplit,id]}renderForm(true)});
 }
-function resetForm(){editId=null;$("#e-desc").value="";$("#e-amt").value="";setFormCur("PLN");formSplit=people.map(p=>p.id);$("#e-cat").value="Other";$("#e-save").textContent="Add cost";$("#e-cancel").hidden=true;$("#e-del").hidden=true;renderForm(true)}
+function resetForm(){editId=null;$("#e-desc").value="";$("#e-amt").value="";setFormCur(GBP_ONLY?"GBP":"PLN");formSplit=people.map(p=>p.id);$("#e-cat").value="Other";$("#e-save").textContent="Add cost";$("#e-cancel").hidden=true;$("#e-del").hidden=true;renderForm(true)}
 $("#e-save").onclick=()=>{
   const desc=$("#e-desc").value.trim()||"Untitled cost",raw=$("#e-amt").value.trim(),amt=raw===""?null:parseFloat(raw);
   if(amt!==null&&!(amt>0)){toast("Enter an amount, or leave it empty if it's still TBC");$("#e-amt").focus();return}
@@ -736,13 +839,13 @@ function renderCostSummary(){
     <div class="small">${tbc?`Confirmed so far. ${tbc} ${tbc===1?"cost is":"costs are"} still TBC.`:`Total for the trip${people.length>1?`, ${money(total/people.length)} each if split evenly`:""}`}</div>
     ${total>0?`<div class="bar">${EX_CATS.map((c,i)=>byCat[i]?`<i style="width:${byCat[i]/total*100}%;background:${CAT_COL[c]}"></i>`:"").join("")}</div>
     <div class="keys">${EX_CATS.map((c,i)=>byCat[i]?`<span><b style="background:${CAT_COL[c]}"></b>${c} ${money(byCat[i])}</span>`:"").join("")}</div>`:""}</div>
-    ${people.length>1&&total>0?`<h3 class="pagehead" style="font-size:22px">Who owes whoo</h3>
+    ${people.length>1&&total>0?`<h3 class="pagehead" style="font-size:22px">Who owes whom</h3>
     ${moves.length?`<ul class="settle">${moves.map(m=>`<li>${esc(pname(m[0]))} pays ${esc(pname(m[1]))} ${money(m[2])}</li>`).join("")}</ul>`:`<p class="sub">Everyone is square.</p>`}
     <table class="table"><thead><tr><th>Person</th><th class="num">Paid</th><th class="num">Share</th><th class="num">Balance</th></tr></thead><tbody>
     ${people.map(p=>{const v=b[p.id],bal=v.paid-v.share;return `<tr><td>${esc(p.name)}</td><td class="num">${money(v.paid)}</td><td class="num">${money(v.share)}</td><td class="num ${bal>0.005?"pos":bal<-0.005?"neg":""}">${bal>0.005?"+":""}${money(bal)}</td></tr>`}).join("")}</tbody></table>`:""}`;
-  $("#c-summary").querySelectorAll("[data-cur]").forEach(x=>x.onclick=()=>{showCur=x.dataset.cur;store.set("tatra.showcur",showCur);renderCostSummary();renderExpList()});
+  $("#c-summary").querySelectorAll("[data-cur]").forEach(x=>x.onclick=()=>{showCur=x.dataset.cur;store.set(PFX+"showcur",showCur);renderCostSummary();renderExpList()});
   $("#c-tools").innerHTML=`<button class="btn" id="c-share">Share summary</button><button class="btn" id="c-clear">Clear all costs</button>`;
-  $("#c-share").onclick=()=>{const t=`Tatra trip costs\nTotal: ${money(total)}\n\n`+(moves.length?moves.map(m=>`${pname(m[0])} pays ${pname(m[1])} ${money(m[2])}`).join("\n"):"Everyone is square.")+"\n\n"+exps.map(e=>e.amt==null?`${e.desc}: TBC`:`${e.desc}: ${amtStr(e)}, paid by ${pname(e.paid)}`).join("\n");
+  $("#c-share").onclick=()=>{const t=`${TRIP.name} trip costs\nTotal: ${money(total)}\n\n`+(moves.length?moves.map(m=>`${pname(m[0])} pays ${pname(m[1])} ${money(m[2])}`).join("\n"):"Everyone is square.")+"\n\n"+exps.map(e=>e.amt==null?`${e.desc}: TBC`:`${e.desc}: ${amtStr(e)}, paid by ${pname(e.paid)}`).join("\n");
     if(navigator.share)navigator.share({text:t}).catch(()=>{});else copy(t)};
   $("#c-clear").onclick=()=>{if(confirm("Delete every cost? This can't be undone.")){exps=[];saveExps();resetForm();renderCostSummary();renderExpList()}};
 }
@@ -767,7 +870,7 @@ $("#t-key").onchange=saveTileCfg;$("#t-custom").onchange=saveTileCfg;
 const mb=b=>b>1e9?(b/1e9).toFixed(1)+" GB":Math.round(b/1e6)+" MB";
 async function tileStatus(msg){
   const el=$("#t-status");if(msg){el.innerHTML=msg;return}
-  const info=store.get("tatra.tiles.done",null),tot=routeTiles().length;
+  const info=store.get(PFX+"tiles.done",null),tot=routeTiles().length;
   let used="";try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();used=` This app is using ${mb(e.usage||0)} of storage.`}}catch(e){}
   if(!tileTemplate())el.textContent="Add a MapTiler key to download the map. The route needs about "+tot.toLocaleString("en-GB")+" map images.";
   else if(info&&info.tpl===tileTemplate())el.textContent=`Map saved for the whole route: ${info.n.toLocaleString("en-GB")} of ${tot.toLocaleString("en-GB")} images, on ${new Date(info.when).toLocaleDateString("en-GB")}.${info.n<tot?" Some failed. Tap Download again to fill the gaps.":""}${used}`;
@@ -791,23 +894,24 @@ $("#t-dl").onclick=async()=>{
   await Promise.all(Array.from({length:6},worker));
   const stopped=dl.stop;dl=null;$("#t-dl").textContent="Download map for the route";
   if(authFail>=5&&authFail===fail){tileStatus("The map provider rejected the key. Check it was copied in full, then try again.");return}
-  store.set("tatra.tiles.done",{n:done-fail,when:Date.now(),tpl});TMEM.clear();draw();
+  store.set(PFX+"tiles.done",{n:done-fail,when:Date.now(),tpl});TMEM.clear();draw();
   updatePill();if(stopped)tileStatus(`Download stopped after ${done.toLocaleString("en-GB")} images. Tap Download to carry on.`);else{tileStatus();toast("Map saved for offline use")}
 };
-$("#t-del").onclick=async()=>{if(!confirm("Delete the saved map from this phone?"))return;try{await caches.delete(TILE_CACHE)}catch(e){}store.del("tatra.tiles.done");TMEM.clear();draw();tileStatus();updatePill();toast("Saved map deleted")};
+$("#t-del").onclick=async()=>{if(!confirm("Delete the saved map from this phone?"))return;try{await caches.delete(TILE_CACHE)}catch(e){}store.del(PFX+"tiles.done");TMEM.clear();draw();tileStatus();updatePill();toast("Saved map deleted")};
 // backup
+const isUserKey=k=>/^(tatra|scafell)\./.test(k)&&!/\.tiles\.done$/.test(k);
 $("#bk-exp").onclick=async()=>{
-  const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("tatra."))data[k]=localStorage.getItem(k)}
-  const blob=new Blob([JSON.stringify({app:"tatra-trek",version:1,saved:new Date().toISOString(),data},null,1)],{type:"application/json"});
-  const name="tatra-trek-backup-"+new Date().toISOString().slice(0,10)+".json",file=new File([blob],name,{type:"application/json"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Tatra trek backup"});return}catch(e){if(e.name==="AbortError")return}}
+  const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&isUserKey(k))data[k]=localStorage.getItem(k)}
+  const blob=new Blob([JSON.stringify({app:"hut-to-hut",version:2,saved:new Date().toISOString(),data},null,1)],{type:"application/json"});
+  const name="hut-to-hut-backup-"+new Date().toISOString().slice(0,10)+".json",file=new File([blob],name,{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Hut to Hut backup"});return}catch(e){if(e.name==="AbortError")return}}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 };
 $("#bk-imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{let j;try{j=JSON.parse(t)}catch(x){toast("That isn't a backup file");return}
-  if(!j||j.app!=="tatra-trek"||!j.data){toast("That isn't a Tatra trek backup");return}
+  if(!j||(j.app!=="hut-to-hut"&&j.app!=="tatra-trek")||!j.data){toast("That isn't a Hut to Hut backup");return}
   if(!confirm("Replace the packing list, costs and settings on this phone with the backup?"))return;
-  Object.keys(localStorage).filter(k=>k.startsWith("tatra.")&&k!=="tatra.tiles.done").forEach(k=>localStorage.removeItem(k));
-  Object.entries(j.data).forEach(([k,v])=>{if(k.startsWith("tatra.")&&k!=="tatra.tiles.done")try{localStorage.setItem(k,v)}catch(x){}});
+  Object.keys(localStorage).filter(isUserKey).forEach(k=>localStorage.removeItem(k));
+  Object.entries(j.data).forEach(([k,v])=>{if(isUserKey(k))try{localStorage.setItem(k,v)}catch(x){}});
   location.reload()})};
 // install
 let installEvt=null;
@@ -823,11 +927,12 @@ function installText(){
 
 /* ---------- tabs ---------- */
 function showTab(id){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===id));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===id));if(id==="p-map")draw();if(id==="p-pack")renderPack()}
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.p));
+document.querySelectorAll(".tabs button[data-p]").forEach(b=>b.onclick=()=>showTab(b.dataset.p));
+$("#tab-home").onclick=()=>{location.hash=""};
 
 /* ---------- start ---------- */
 if(innerHeight<900){$("#sheet").classList.add("collapsed");$("#handle").setAttribute("aria-expanded","false")}
-renderChips();renderSheet();renderPack();renderAllCosts();resetForm();
+renderChips();if(DAYS.length===1)$("#chips").style.display="none";renderSheet();renderPack();renderAllCosts();resetForm();
 requestAnimationFrame(()=>fitDay(active));
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);

@@ -1,9 +1,9 @@
-// Tatra Hut Trek service worker: keeps the app working with no signal.
+// Hut to Hut service worker: keeps the app working with no signal.
 // When you change any file, bump VERSION so phones pick up the update.
-const VERSION = "Hut-to-Hut-app-v4";
+const VERSION = "tatra-app-v5";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png",
+  "./logo.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png",
   "./fonts/barlow-condensed-latin-500-normal.woff2",
   "./fonts/barlow-condensed-latin-600-normal.woff2",
   "./fonts/barlow-condensed-latin-700-normal.woff2",
