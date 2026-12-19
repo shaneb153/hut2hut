@@ -79,6 +79,10 @@ button{cursor:pointer}
 .pill .warn{background:var(--warn);color:#fff;border-color:var(--warn);font-weight:600}
 
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.12);padding:4px 14px 12px;max-width:640px;margin:0 auto;max-height:78%;display:flex;flex-direction:column}
+.sheet.hidden{display:none}
+.infob{position:absolute;right:12px;bottom:34px;z-index:3;height:46px;padding:0 18px;border-radius:23px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.03em;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.infob.off{display:none}
+#map{touch-action:none}
 .sheet-scroll{overflow-y:auto;min-height:0}
 .handle{display:block;margin:0 auto 4px;width:64px;height:22px;border:0;background:none;position:relative;flex:none}
 .handle::after{content:"";position:absolute;left:14px;right:14px;top:8px;height:5px;border-radius:3px;background:var(--line)}
@@ -133,6 +137,7 @@ details.route summary{font-weight:600;cursor:pointer;min-height:36px;display:fle
 .scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .wrap{max-width:680px;margin:0 auto;padding:16px 16px 48px}
 .pagehead{font-family:var(--cond);font-weight:700;font-size:34px;line-height:1.05;margin:6px 0 4px}
+.gpsline:empty{display:none}
 .lede{color:var(--ink-2);margin:0 0 16px;max-width:60ch}
 .inp{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px;color:var(--ink);min-height:44px;min-width:0}
 .addbox{display:grid;grid-template-columns:1fr auto;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;margin-bottom:14px}
@@ -224,9 +229,7 @@ body.is-home .home{display:block}
   <div class="home-hero"><img src="logo.png" alt="Hut to Hut" width="945" height="230"></div>
   <div class="home-body">
     <h1>Hut to Hut maps</h1>
-    <p class="lede">Offline route maps, packing lists and trip costs. Choose a route to open it.</p>
     <div id="home-cards"></div>
-    <p class="fine">Each route keeps its own packing list and costs on this phone. Open a route, then tap the layers button on the map to save its topographic map for offline use.</p>
   </div>
 </main>
 <div class="app">
@@ -236,20 +239,21 @@ body.is-home .home{display:block}
       <div id="map" aria-label="Trail map. Drag to pan, pinch or use the buttons to zoom."><canvas id="cv"></canvas></div>
       <button class="sosbtn" id="sos" aria-label="Emergency: show my coordinates and call for help">SOS</button>
       <div class="pill" id="pill"></div>
+      <button class="infob" id="infob" aria-label="Show route info">Route info</button>
       <div class="ctrls">
         <button class="ctrl" id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="ctrl" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
         <button class="ctrl" id="fit" aria-label="Show whole day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="ctrl" id="compass" aria-label="Point map north" hidden><svg viewBox="0 0 24 24" id="compass-svg"><path d="M12 2l4 10h-8z" fill="#C0392B"/><path d="M12 22l-4-10h8z" fill="currentColor" opacity=".55"/></svg></button>
         <button class="ctrl" id="setb" aria-label="Offline map and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
         <button class="ctrl" id="loc" aria-label="Show my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       </div>
-      <div class="sheet" id="sheet">
-        <button class="handle" id="handle" aria-label="Expand or collapse trip panel" aria-expanded="true"></button>
+      <div class="sheet hidden" id="sheet">
+        <button class="handle" id="handle" aria-label="Hide route info"></button>
         <div class="sheet-scroll">
           <div class="chips" id="chips" role="group" aria-label="Choose day"></div>
           <h2 id="s-title"></h2>
-          <p class="sub" id="s-sub"></p>
-          <p class="gpsline" id="s-gps">Tap the target button to show where you are.</p>
+          <p class="gpsline" id="s-gps"></p>
           <div class="more">
             <div class="stats" id="s-stats"></div>
             <div class="profile" id="s-prof" aria-label="Elevation profile"></div>
@@ -268,7 +272,6 @@ body.is-home .home{display:block}
       <div class="scroll"><div class="wrap">
         <div class="kicker" data-trip-name></div>
         <h1 class="pagehead">Packing list</h1>
-        <p class="lede">Add what you're taking and tick things off as they go in the bag. Everything is saved on this phone.</p>
         <div class="addbox" style="grid-template-columns:1fr auto">
           <input class="inp" id="pk-name" placeholder="Add an item, e.g. head torch" aria-label="Item name" enterkeyhint="done">
           <button class="btn primary" id="pk-add">Add</button>
@@ -284,7 +287,6 @@ body.is-home .home{display:block}
       <div class="scroll"><div class="wrap">
         <div class="kicker" data-trip-name></div>
         <h1 class="pagehead">Trip costs</h1>
-        <p class="lede">Log each cost, who paid it and who it's for. The app works out who owes whom. One phone keeps the record.</p>
 
         <h3 class="pagehead" style="font-size:22px;margin-top:4px">People</h3>
         <div class="people" id="c-people"></div>
@@ -303,8 +305,7 @@ body.is-home .home{display:block}
         <div id="c-summary"></div>
         <div id="c-list"></div>
         <div class="row-btns" id="c-tools"></div>
-        <div id="c-ratebox"><p class="fine">Costs entered in pounds are converted with the rate below, so balances always add up in one currency.</p>
-        <label style="display:flex;align-items:center;gap:8px;font-size:15px">zł per £1 <input class="inp" id="c-rate" type="number" inputmode="decimal" min="0.1" step="0.01" style="width:96px"></label></div>
+        <div id="c-ratebox">        <label style="display:flex;align-items:center;gap:8px;font-size:15px">zł per £1 <input class="inp" id="c-rate" type="number" inputmode="decimal" min="0.1" step="0.01" style="width:96px"></label></div>
       </div></div>
     </section>
   </div>
@@ -323,7 +324,6 @@ body.is-home .home{display:block}
     <h2 id="sos-h">Emergency</h2>
     <div class="coords" id="sos-coords"></div>
     <div class="sosgrid" id="sos-grid"></div>
-    <p class="fine" id="sos-note" style="margin-top:12px"></p>
     <div class="contact">
       <div style="font-weight:600;margin-bottom:6px">Emergency contact for texts</div>
       <div class="row"><input class="inp" id="ec-name" placeholder="Name" aria-label="Contact name"><input class="inp" id="ec-phone" type="tel" placeholder="Phone, e.g. +44 7700 900123" aria-label="Contact phone number"></div>
@@ -335,14 +335,12 @@ body.is-home .home{display:block}
   <div class="dialog">
     <h2 id="set-h" style="color:var(--ink)">Offline map and settings</h2>
     <h3>Offline map</h3>
-    <p class="sub">Download topographic map images for the whole route so they show with no signal. Do this on Wi-Fi a day or two before you leave.</p>
     <label class="field">MapTiler key<input class="inp" id="t-key" autocomplete="off" spellcheck="false" placeholder="Paste your free key"></label>
     <details><summary style="font-size:14px;color:var(--ink-2);cursor:pointer">Use a different map provider</summary>
       <label class="field">Tile address (overrides the MapTiler key)<input class="inp" id="t-custom" autocomplete="off" spellcheck="false" placeholder="https://example.com/{z}/{x}/{y}.png?key=…"></label></details>
     <div class="status" id="t-status">No map downloaded yet.</div>
     <div class="row-btns"><button class="btn primary" id="t-dl">Download map for the route</button><button class="btn" id="t-del">Delete saved map</button></div>
     <h3>Back up your data</h3>
-    <p class="sub">Your packing list, costs and contact are stored only on this phone. Save a backup file before the trip. You can also send it to a friend to load on their phone.</p>
     <div class="row-btns"><button class="btn" id="bk-exp">Save backup</button><label class="btn filebtn">Restore backup<input type="file" id="bk-imp" accept=".json,application/json"></label></div>
     <h3>Install on your phone</h3>
     <p class="sub" id="inst"></p>
@@ -358,7 +356,7 @@ const D2=[[49.23652,19.78853,1148],[49.23653,19.78873,1147],[49.23647,19.78889,1
 const D3=[[49.22904,19.859,1100],[49.22905,19.85937,1099],[49.22917,19.85956,1098],[49.22959,19.85977,1095],[49.22968,19.8599,1095],[49.22973,19.85982,1094],[49.23066,19.85966,1089],[49.23095,19.8594,1087],[49.23141,19.8588,1084],[49.2317,19.85869,1082],[49.23214,19.85864,1079],[49.23313,19.85896,1074],[49.23379,19.85896,1070],[49.2342,19.8596,1067],[49.23604,19.86064,1056],[49.23682,19.86147,1051],[49.23739,19.86182,1047],[49.23767,19.86211,1045],[49.23806,19.86223,1043],[49.23866,19.86259,1039],[49.23906,19.86336,1036],[49.23946,19.86382,1033],[49.23989,19.86397,1030],[49.24027,19.86429,1028],[49.24067,19.86446,1026],[49.241,19.86451,1024],[49.2412,19.86445,1023],[49.24166,19.86406,1020],[49.24248,19.86367,1015],[49.24273,19.86375,1014],[49.24318,19.86412,1012],[49.24393,19.86453,1010],[49.24494,19.86452,1006],[49.24574,19.86502,1003],[49.24657,19.86535,1000],[49.24717,19.86569,998],[49.24816,19.86555,995],[49.24936,19.8651,991],[49.2503,19.86534,988],[49.25162,19.86513,983],[49.25208,19.86583,981],[49.25253,19.8661,979],[49.25291,19.86616,978],[49.25337,19.8664,976],[49.25406,19.86705,973],[49.25487,19.86737,971],[49.25545,19.86744,969],[49.2557,19.86756,968],[49.25604,19.86793,966],[49.25645,19.86814,965],[49.25811,19.86856,959],[49.25848,19.86886,958],[49.25882,19.86937,956],[49.25928,19.86952,955],[49.26027,19.86939,951],[49.25998,19.86906,950],[49.26027,19.86939,953],[49.26094,19.86955,960],[49.26189,19.8693,969],[49.2624,19.86929,974],[49.26366,19.86968,986],[49.26408,19.87004,991],[49.26363,19.87041,995],[49.26341,19.87077,998],[49.26291,19.87072,1003],[49.26274,19.87107,1006],[49.26217,19.87174,1013],[49.26203,19.87233,1017],[49.26184,19.87268,1019],[49.26162,19.87337,1024],[49.26153,19.87434,1030],[49.26109,19.8758,1040],[49.26106,19.87629,1043],[49.26116,19.87711,1049],[49.26131,19.87775,1053],[49.26125,19.87822,1056],[49.26146,19.87916,1062],[49.26147,19.87984,1066],[49.26162,19.88045,1070],[49.26164,19.88082,1072],[49.26159,19.88201,1080],[49.26144,19.88281,1085],[49.26145,19.88376,1091],[49.26122,19.8847,1097],[49.26117,19.88534,1101],[49.26117,19.88561,1103],[49.26133,19.88637,1108],[49.26124,19.88675,1110],[49.26141,19.8882,1120],[49.26122,19.88912,1126],[49.26139,19.88994,1131],[49.26153,19.89019,1133],[49.26212,19.89028,1139],[49.26238,19.89045,1141],[49.26236,19.89091,1144],[49.2621,19.89232,1153],[49.2621,19.89282,1156],[49.26222,19.89343,1160],[49.26179,19.8934,1164],[49.2615,19.8932,1167],[49.26135,19.89321,1169],[49.26107,19.89387,1174],[49.25986,19.89497,1187],[49.26107,19.89387,1186],[49.26135,19.89321,1185],[49.2615,19.8932,1185],[49.26179,19.8934,1185],[49.26222,19.89343,1184],[49.26227,19.89375,1184],[49.26216,19.89437,1184],[49.26193,19.89678,1182],[49.26149,19.8981,1182],[49.26144,19.89841,1181],[49.2615,19.8989,1181],[49.26135,19.89939,1181],[49.26133,19.89969,1181],[49.26149,19.90012,1180],[49.26154,19.90074,1180],[49.26132,19.90115,1180],[49.26124,19.90186,1179],[49.2604,19.90319,1178],[49.26013,19.90377,1178],[49.25982,19.90404,1177],[49.25978,19.90422,1177],[49.2605,19.90437,1177],[49.26068,19.90477,1176],[49.26081,19.90536,1176],[49.26069,19.90616,1175],[49.26086,19.90653,1175],[49.26103,19.90731,1175],[49.26101,19.90749,1175],[49.26083,19.90805,1174],[49.26078,19.90855,1174],[49.26047,19.90913,1173],[49.2602,19.9094,1173],[49.25957,19.91037,1172],[49.25935,19.91085,1172],[49.25904,19.9126,1171],[49.25903,19.91296,1171],[49.25874,19.91404,1170],[49.25856,19.91499,1177],[49.2583,19.91552,1181],[49.25825,19.91591,1184],[49.25837,19.91604,1185],[49.25932,19.91597,1195],[49.25942,19.91638,1198],[49.25935,19.91705,1202],[49.25939,19.91724,1204],[49.25968,19.91731,1207],[49.25982,19.91743,1208],[49.25993,19.91782,1211],[49.26022,19.91842,1216],[49.26041,19.91867,1219],[49.26063,19.9193,1224],[49.26065,19.91962,1226],[49.26052,19.92007,1229],[49.26046,19.92057,1233],[49.26022,19.92086,1236],[49.26031,19.9214,1239],[49.26059,19.92241,1247],[49.26057,19.92301,1251],[49.26097,19.92457,1262],[49.26134,19.92549,1269],[49.26181,19.92642,1277],[49.26246,19.92746,1287],[49.26308,19.92929,1301],[49.26304,19.92966,1303],[49.26289,19.92965,1305],[49.2623,19.92993,1311],[49.26191,19.92998,1298],[49.26195,19.9305,1286],[49.26222,19.9314,1264],[49.2621,19.93211,1247],[49.26212,19.93261,1236],[49.26191,19.93342,1216],[49.26197,19.93484,1184],[49.26217,19.9355,1168],[49.26215,19.9366,1143],[49.26234,19.938,1111],[49.26226,19.9383,1104],[49.26228,19.9385,1099],[49.26263,19.93916,1080],[49.26268,19.94084,1042],[49.26264,19.9411,1043],[49.26282,19.9424,1050],[49.26278,19.94283,1052],[49.26261,19.94329,1055],[49.26259,19.94363,1056],[49.26231,19.94425,1060],[49.26211,19.94491,1064],[49.26199,19.94507,1065],[49.26203,19.94567,1068],[49.26194,19.94628,1071],[49.26171,19.9468,1074],[49.26178,19.9471,1075],[49.2617,19.94733,1077],[49.26138,19.94778,1080],[49.26139,19.94809,1082],[49.26154,19.94834,1083],[49.26158,19.94859,1085],[49.26159,19.94875,1085],[49.26144,19.94896,1087],[49.26155,19.94929,1089],[49.26151,19.94941,1089],[49.26158,19.94968,1091],[49.26156,19.9506,1095],[49.26137,19.95124,1099],[49.26114,19.9515,1101],[49.261,19.95206,1104],[49.26062,19.95236,1107],[49.26031,19.9524,1109],[49.26014,19.95275,1112],[49.25931,19.9528,1118],[49.25908,19.95309,1120],[49.25919,19.9534,1122],[49.25919,19.95369,1123],[49.25933,19.95399,1125],[49.25934,19.95409,1125],[49.25921,19.9543,1127],[49.25923,19.95448,1128],[49.25952,19.95523,1132],[49.25956,19.95567,1134],[49.25939,19.95656,1139],[49.25953,19.9571,1142],[49.25927,19.95805,1147],[49.25951,19.95873,1151],[49.25994,19.95916,1154],[49.26071,19.95929,1160],[49.26092,19.95945,1162],[49.26083,19.9609,1169],[49.26092,19.96128,1171],[49.26128,19.96201,1176],[49.26147,19.96258,1179],[49.26158,19.96334,1183],[49.2616,19.96398,1186],[49.26165,19.96411,1187],[49.26178,19.96415,1188],[49.2624,19.96411,1192],[49.26258,19.96423,1194],[49.26264,19.96445,1195],[49.26242,19.96474,1197],[49.26242,19.96493,1198]];
 const D4=[[49.26242,19.96493,1198],[49.26283,19.96514,1194],[49.26284,19.9653,1193],[49.26271,19.96548,1191],[49.26274,19.96566,1190],[49.26318,19.96596,1185],[49.26328,19.96625,1183],[49.26328,19.96645,1182],[49.2634,19.96684,1179],[49.26317,19.96813,1170],[49.26304,19.9681,1169],[49.26304,19.96777,1167],[49.2629,19.96731,1164],[49.26278,19.96704,1161],[49.2627,19.96702,1161],[49.26252,19.96708,1159],[49.26223,19.9674,1155],[49.26207,19.96745,1154],[49.26217,19.96778,1151],[49.26189,19.9678,1149],[49.26186,19.96791,1148],[49.26207,19.96803,1146],[49.26206,19.96819,1145],[49.26145,19.9681,1139],[49.26106,19.9677,1134],[49.26093,19.96773,1133],[49.26103,19.96802,1131],[49.2616,19.96872,1123],[49.26182,19.96921,1120],[49.26201,19.97061,1110],[49.26224,19.97137,1105],[49.26284,19.97218,1097],[49.26325,19.97302,1090],[49.2641,19.97393,1080],[49.266,19.9767,1054],[49.26694,19.97791,1042],[49.2672,19.97814,1039],[49.2678,19.97834,1033],[49.26795,19.97847,1032],[49.26815,19.97939,1025],[49.26826,19.97963,1023],[49.2695,19.98052,1010],[49.26937,19.98096,1015],[49.26904,19.98139,1023],[49.26899,19.98158,1025],[49.26904,19.9823,1033],[49.26942,19.98324,1045],[49.26951,19.9838,1052],[49.26956,19.98576,1074],[49.26971,19.98605,1078],[49.27007,19.98634,1084],[49.27022,19.98667,1089],[49.26985,19.98671,1095],[49.2689,19.98734,1113],[49.26828,19.98746,1123],[49.26803,19.98733,1128],[49.26791,19.98738,1130],[49.26775,19.98794,1137],[49.26751,19.98841,1143],[49.26737,19.98849,1146],[49.26641,19.98853,1162],[49.26597,19.98843,1170],[49.26562,19.98797,1177],[49.26539,19.98743,1185],[49.26529,19.98672,1193],[49.26528,19.98578,1203],[49.26521,19.98564,1205],[49.2651,19.98575,1207],[49.26482,19.98694,1221],[49.26479,19.98751,1228],[49.26485,19.98814,1235],[49.26475,19.99058,1262],[49.26447,19.99125,1271],[49.26437,19.99166,1276],[49.26432,19.9925,1285],[49.26389,19.99369,1300],[49.26324,19.99405,1312],[49.26291,19.99398,1317],[49.26217,19.99427,1330],[49.26147,19.99544,1348],[49.26049,19.99676,1370],[49.25997,19.99794,1386],[49.25904,19.99956,1410],[49.25872,20.00044,1421],[49.25839,20.00108,1430],[49.25804,20.00149,1437],[49.25717,20.00291,1459],[49.2568,20.00324,1466],[49.25665,20.00333,1469],[49.25629,20.00328,1475],[49.25599,20.00343,1480],[49.25513,20.00339,1495],[49.25492,20.00322,1499],[49.25429,20.00396,1499],[49.25394,20.00462,1499],[49.25366,20.00484,1499],[49.25261,20.00531,1499],[49.25226,20.00566,1499],[49.25159,20.0067,1499],[49.2513,20.00691,1499],[49.25099,20.007,1499],[49.24933,20.00725,1499],[49.24903,20.00739,1499],[49.24875,20.00775,1500],[49.24863,20.00779,1500],[49.24782,20.0078,1500],[49.24719,20.0074,1500],[49.24678,20.00699,1500],[49.24623,20.00666,1500],[49.24578,20.00658,1500],[49.24542,20.00636,1500],[49.24508,20.00628,1500],[49.24491,20.00639,1500],[49.2444,20.00631,1500],[49.2431,20.00559,1500],[49.24305,20.0056,1500],[49.24352,20.00686,1500]];
 
-const D_SC=[[54.45675,-3.26095,75],[54.45504,-3.25007,122],[54.45499,-3.24837,129],[54.45549,-3.246,140],[54.45592,-3.24369,150],[54.45568,-3.24131,229],[54.45552,-3.23843,323],[54.4549,-3.23568,420],[54.45511,-3.23202,540],[54.45571,-3.23088,568],[54.45575,-3.22934,597],[54.45569,-3.22618,655],[54.4576,-3.22342,734],[54.45863,-3.22034,800],[54.45847,-3.21887,820],[54.45699,-3.21789,855],[54.4564,-3.21842,870],[54.45534,-3.21677,902],[54.455,-3.2142,937],[54.45455,-3.21187,969],[54.4542,-3.2115,978]];
+const D_SC=[[54.45675,-3.26095,75],[54.45384,-3.25547,90],[54.45504,-3.25007,122],[54.45499,-3.24837,129],[54.45549,-3.246,140],[54.45592,-3.24369,150],[54.45568,-3.24131,229],[54.45552,-3.23843,323],[54.4549,-3.23568,420],[54.45511,-3.23202,540],[54.45571,-3.23088,568],[54.45575,-3.22934,597],[54.45569,-3.22618,655],[54.4576,-3.22342,734],[54.4577,-3.2201,777],[54.45847,-3.21887,820],[54.45699,-3.21789,855],[54.4564,-3.21842,870],[54.45534,-3.21677,902],[54.455,-3.2142,937],[54.45455,-3.21187,969],[54.4542,-3.2115,978]];
 (function(){
 "use strict";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -389,9 +387,9 @@ const DAYS_TATRA=[
 const PLACES_TATRA=[{name:"Zakopane",ll:[49.2992,19.9496],kind:"town"},{name:"Giewont 1894",ll:[49.2510,19.9338],kind:"peak"},{name:"Kasprowy Wierch 1987",ll:[49.2318,19.9817],kind:"peak"},{name:"Wołowiec 2064",ll:[49.207514,19.763108],kind:"peak"}];
 
 const DAYS_SC=[
- {n:1,from:"Wasdale Campsite",to:"Scafell Pike summit",full:"Scafell Pike, 978 m, the highest mountain in England",km:4.8,time:"≈3:00 h",trails:["path"],sub:"Footpath via Brown Tongue and Hollow Stones",track:D_SC,eleEst:true,
-  stops:[{name:"Wasdale Campsite",lab:"Campsite",km:0,camp:1},{name:"Lingmell Gill crossing",ll:[54.45592,-3.24369]},{name:"Brown Tongue",ll:[54.45552,-3.23843]},{name:"Hollow Stones",ll:[54.45511,-3.23202]},{name:"Lingmell Col",ll:[54.45863,-3.22034]},{name:"Scafell Pike summit, 978 m",lab:"Summit 978 m",end:1,summit:1}],
-  notes:["Start at the National Trust Wasdale Campsite at the head of Wast Water (grid reference NY 183 075).","Follow the path east beside Lingmell Gill and cross at the stepping stones. Then climb the steep stone steps of Brown Tongue up to Hollow Stones.","From Hollow Stones the path bears north to Lingmell Col, then turns south-east up the broad ridge to the summit cairn.","The upper part is rocky and the path is hard to follow in cloud. Carry a map and compass and know how to use them.","Return the way you came, about 2 to 2½ hours down. Check the mountain weather forecast (MWIS) before you set off.","The drawn line comes from published waypoints, so it is approximate. The distance shown is a one-way estimate."]}
+ {n:1,from:"Wasdale Campsite",to:"Scafell Pike summit",full:"Scafell Pike, 978 m, the highest mountain in England",km:4.1,time:"≈3:00 h",trails:["path"],sub:"Footpath via Brown Tongue and Hollow Stones",track:D_SC,eleEst:true,
+  stops:[{name:"Wasdale Campsite",lab:"Campsite",km:0,camp:1},{name:"Lingmell Gill crossing",ll:[54.45384, -3.25547]},{name:"Brown Tongue",ll:[54.45552,-3.23843]},{name:"Hollow Stones",ll:[54.45511,-3.23202]},{name:"Lingmell Col junction",ll:[54.4577, -3.2201]},{name:"Scafell Pike summit, 978 m",lab:"Summit 978 m",end:1,summit:1}],
+  notes:["Start at the National Trust Wasdale campsite and Lake Head car park (NY 183 075), at the head of Wast Water.","Take the path east upstream beside Lingmell Gill with the beck on your right. Cross the beck, then follow the stone-pitched path up Brown Tongue to Hollow Stones (NY 201 072, about 500 m).","At the split below Hollow Stones take the left path through the boulder field and zig-zag up to the junction above Lingmell Col (NY 210 076, 777 m). Note this spot for the way down.","Take the wider path straight on to the summit. It becomes informal, marked by cairns, and is hard to follow in cloud. Carry a map and compass.","Return the same way, about 2 to 2½ hours down. Check the mountain weather forecast (MWIS) before you set off."]}
 ];
 const PLACES_SC=[{name:"Wasdale Head",ll:[54.4640,-3.2565],kind:"town"},{name:"Lingmell 807",ll:[54.4622,-3.2217],kind:"peak"},{name:"Scafell 964",ll:[54.4481,-3.225],kind:"peak"},{name:"Great End 910",ll:[54.4639,-3.1939],kind:"peak"},{name:"Great Gable 899",ll:[54.482,-3.219],kind:"peak"},{name:"Kirk Fell 802",ll:[54.4831,-3.2419],kind:"peak"},{name:"Yewbarrow 628",ll:[54.4642,-3.2775],kind:"peak"},{name:"Illgill Head 609",ll:[54.4328,-3.2825],kind:"peak"},{name:"Esk Pike 885",ll:[54.4561,-3.18],kind:"peak"}];
 
@@ -432,7 +430,6 @@ $("#e-desc").placeholder="What was it, e.g. "+TRIP.costExample;
   const items=TRIP.sos.calls.map(c=>`<a class="btn danger" href="tel:${esc(c.tel)}">${esc(c.label)}</a>`);
   items.push('<a class="btn primary" id="sos-sms" href="#">Text my location</a>','<button class="btn" id="sos-share">Share or copy</button>');
   $("#sos-grid").innerHTML=items.map((h,i)=>(i===0||(i===items.length-1&&(items.length-1)%2===1))?h.replace('class="btn','class="wide btn'):h).join("");
-  $("#sos-note").textContent=TRIP.sos.note;
 })();
 
 /* ---------- geometry ---------- */
@@ -511,7 +508,7 @@ function drawTiles(x0,y0,x1,y1){
   const z=Math.max(TZMIN,Math.min(TZMAX,Math.round(Math.log2(156543.03*Math.cos(latC*Math.PI/180)/view.mpp))));
   const nw=toLL(x0,y0),se=toLL(x1,y1);
   const tx0=Math.floor(lon2x(nw[1],z)),tx1=Math.floor(lon2x(se[1],z)),ty0=Math.floor(lat2y(nw[0],z)),ty1=Math.floor(lat2y(se[0],z));
-  if((tx1-tx0+1)*(ty1-ty0+1)>120)return false;
+  if((tx1-tx0+1)*(ty1-ty0+1)>(rot?220:120))return false;
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;ctx.globalAlpha=dark?.78:1;
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)drawTile(z,tx,ty);
   ctx.globalAlpha=1;return true;
@@ -524,9 +521,15 @@ function routeTiles(){
 }
 
 /* ---------- map ---------- */
+let rot=0,CR=1,SR=0;
 const sx=x=>(x-view.cx)/view.mpp+W/2, sy=y=>(y-view.cy)/view.mpp+H/2;
+function rotSet(a){rot=a;CR=Math.cos(a);SR=Math.sin(a);const c=$("#compass");if(c){c.hidden=Math.abs(a)<1e-4;$("#compass-svg").style.transform=`rotate(${a}rad)`}}
+function P(x,y){const dx=(x-view.cx)/view.mpp,dy=(y-view.cy)/view.mpp;return[W/2+dx*CR-dy*SR,H/2+dx*SR+dy*CR]}
+function anchor(wx,wy,px,py){const dx=px-W/2,dy=py-H/2;view.cx=wx-(dx*CR+dy*SR)*view.mpp;view.cy=wy-(-dx*SR+dy*CR)*view.mpp}
+function atPx(px,py){const dx=px-W/2,dy=py-H/2;return[view.cx+(dx*CR+dy*SR)*view.mpp,view.cy+(-dx*SR+dy*CR)*view.mpp]}
+function followOff(){const h=sheetH()/2;return[SR*h*view.mpp,CR*h*view.mpp]}
 let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
-function line(xy){ctx.beginPath();for(let i=0;i<xy.length;i++){const X=sx(xy[i][0]),Y=sy(xy[i][1]);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}}
+function line(xy){ctx.beginPath();for(let i=0;i<xy.length;i++){const q=P(xy[i][0],xy[i][1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}}
 function render(){
   W=mapEl.clientWidth;H=mapEl.clientHeight;if(!W||!H)return;
   DPR=Math.min(3,window.devicePixelRatio||1);
@@ -535,13 +538,15 @@ function render(){
   const C={paper:cv("--paper"),ink:cv("--ink"),ink2:cv("--ink-2"),grid:cv("--grid"),casing:cv("--casing"),gps:cv("--gps"),halo:cv("--halo")};
   const COND=cv("--cond");
   ctx.fillStyle=C.paper;ctx.fillRect(0,0,W,H);
-  const step=view.mpp<12?1000:5000,x0=view.cx-W/2*view.mpp,x1=view.cx+W/2*view.mpp,y0=view.cy-H/2*view.mpp,y1=view.cy+H/2*view.mpp;
-  const topo=drawTiles(x0,y0,x1,y1);
+  const step=view.mpp<12?1000:5000,RX=(rot?Math.hypot(W,H)/2:W/2)*view.mpp,RY=(rot?Math.hypot(W,H)/2:H/2)*view.mpp,x0=view.cx-RX,x1=view.cx+RX,y0=view.cy-RY,y1=view.cy+RY;
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rot);ctx.translate(-W/2,-H/2);
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rot);ctx.translate(-W/2,-H/2);const topo=drawTiles(x0,y0,x1,y1);ctx.restore();
   // grid
   ctx.strokeStyle=topo?"rgba(0,0,0,0)":C.grid;ctx.lineWidth=1;ctx.beginPath();
-  for(let x=Math.ceil(x0/step)*step;x<x1;x+=step){ctx.moveTo(sx(x),0);ctx.lineTo(sx(x),H)}
-  for(let y=Math.ceil(y0/step)*step;y<y1;y+=step){ctx.moveTo(0,sy(y));ctx.lineTo(W,sy(y))}
-  ctx.stroke();
+  const gx0=sx(x0),gx1=sx(x1),gy0=sy(y0),gy1=sy(y1);
+  for(let x=Math.ceil(x0/step)*step;x<x1;x+=step){ctx.moveTo(sx(x),gy0);ctx.lineTo(sx(x),gy1)}
+  for(let y=Math.ceil(y0/step)*step;y<y1;y+=step){ctx.moveTo(gx0,sy(y));ctx.lineTo(gx1,sy(y))}
+  ctx.stroke();ctx.restore();
   ctx.lineCap="round";ctx.lineJoin="round";
   // trail network
   const vis=NETL.filter(l=>l.bb[2]>=x0&&l.bb[0]<=x1&&l.bb[3]>=y0&&l.bb[1]<=y1);
@@ -550,7 +555,7 @@ function render(){
   ctx.globalAlpha=topo?.5:.6;ctx.lineWidth=nw;vis.forEach(l=>{ctx.strokeStyle=TRAIL_HEX[l.col]||C.ink2;line(l.xy);ctx.stroke()});
   ctx.globalAlpha=1;
   // places
-  PLACES.forEach(p=>{const [x,y]=toXY(p.ll[0],p.ll[1]),X=sx(x),Y=sy(y);if(X<-100||X>W+100||Y<-40||Y>H+40)return;
+  PLACES.forEach(p=>{const [x,y]=toXY(p.ll[0],p.ll[1]),[X,Y]=P(x,y);if(X<-100||X>W+100||Y<-40||Y>H+40)return;
     if(p.kind==="peak"){ctx.fillStyle=C.ink2;ctx.beginPath();ctx.moveTo(X-7,Y+5);ctx.lineTo(X,Y-7);ctx.lineTo(X+7,Y+5);ctx.closePath();ctx.fill();text(p.name,X,Y+19,13,500,C,"center",COND)}
     else text(p.name,X,Y,18,700,C,"center",COND,C.ink2)});
   // route days
@@ -559,7 +564,7 @@ function render(){
     line(d.xy);ctx.strokeStyle=C.casing;ctx.lineWidth=10*w;ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=7*w;ctx.stroke();
     ctx.strokeStyle=TRAIL_HEX[d.trails[d.trails.length-1]];ctx.lineWidth=3.6*w;ctx.stroke();ctx.globalAlpha=1});
   // stops
-  order.forEach(d=>{const act=d.n===active;d.stopsAt.forEach(s=>{const X=sx(s.xy[0]),Y=sy(s.xy[1]);if(X<-80||X>W+80||Y<-60||Y>H+60)return;
+  order.forEach(d=>{const act=d.n===active;d.stopsAt.forEach(s=>{const [X,Y]=P(s.xy[0],s.xy[1]);if(X<-80||X>W+80||Y<-60||Y>H+60)return;
     if(s.hut||s.camp||s.summit){ctx.fillStyle=C.ink;ctx.strokeStyle=C.paper;ctx.lineWidth=2;roundRect(X-9,Y-9,18,18,3);ctx.fill();ctx.stroke();
       ctx.fillStyle=C.paper;ctx.beginPath();
       if(s.summit){ctx.moveTo(X-6,Y+5);ctx.lineTo(X-1.5,Y-5);ctx.lineTo(X+1,Y-1);ctx.lineTo(X+3,Y-4);ctx.lineTo(X+6.5,Y+5)}
@@ -569,9 +574,9 @@ function render(){
       if(act||view.mpp<14){ctx.font=`700 15px ${COND}`;const lb=s.lab||s.name,tw=ctx.measureText(lb).width;if(X+14+tw>W-64)text(lb,X-14,Y+5,15,700,C,"right",COND);else text(lb,X+14,Y+5,15,700,C,"left",COND)}}
     else if(act){ctx.fillStyle=C.paper;ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,5,0,7);ctx.fill();ctx.stroke();if(view.mpp<9)text(s.name,X+10,Y+4,13,600,C,"left",COND)}})});
   // me
-  if(me){const X=sx(me.xy[0]),Y=sy(me.xy[1]),r=Math.max(8,me.acc/view.mpp);
+  if(me){const [X,Y]=P(me.xy[0],me.xy[1]),r=Math.max(8,me.acc/view.mpp);
     ctx.fillStyle=C.gps;ctx.globalAlpha=.15;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();ctx.globalAlpha=1;
-    if(me.heading!=null&&!isNaN(me.heading)){ctx.save();ctx.translate(X,Y);ctx.rotate(me.heading*Math.PI/180);ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(7,-8);ctx.lineTo(-7,-8);ctx.closePath();ctx.fill();ctx.restore()}
+    if(me.heading!=null&&!isNaN(me.heading)){ctx.save();ctx.translate(X,Y);ctx.rotate(me.heading*Math.PI/180+rot);ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(7,-8);ctx.lineTo(-7,-8);ctx.closePath();ctx.fill();ctx.restore()}
     ctx.beginPath();ctx.arc(X,Y,8,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke()}
   // scale + attribution
   const nice=[100,200,500,1000,2000,5000,10000];let L=nice[0];for(const n of nice){if(n/view.mpp<=130)L=n}
@@ -585,22 +590,25 @@ function text(t,x,y,size,weight,C,align,fam,fill){ctx.font=`${weight} ${size}px 
 function sheetH(){return $("#sheet").offsetHeight}
 function fitDay(n){
   const pts=DAYS.find(d=>d.n===n).xy;let a=Infinity,b=Infinity,c=-Infinity,e=-Infinity;pts.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);e=Math.max(e,p[1])});
-  W=mapEl.clientWidth;H=mapEl.clientHeight;const top=74,bot=sheetH()+40;
+  rotSet(0);W=mapEl.clientWidth;H=mapEl.clientHeight;const top=74,bot=sheetH()+40;
   view.mpp=Math.min(60,Math.max(1,Math.max((c-a)/(W-150),(e-b)/Math.max(80,H-top-bot))));
   view.cx=(a+c)/2+30*view.mpp;view.cy=(b+e)/2+(bot-top)/2*view.mpp;draw();
 }
-function zoomAt(px,py,f){if(follow&&me){px=sx(me.xy[0]);py=sy(me.xy[1])}const wx=view.cx+(px-W/2)*view.mpp,wy=view.cy+(py-H/2)*view.mpp;view.mpp=Math.min(80,Math.max(.6,view.mpp/f));view.cx=wx-(px-W/2)*view.mpp;view.cy=wy-(py-H/2)*view.mpp;draw()}
+function zoomAt(px,py,f){if(follow&&me){[px,py]=P(me.xy[0],me.xy[1])}const [wx,wy]=atPx(px,py);view.mpp=Math.min(80,Math.max(.6,view.mpp/f));anchor(wx,wy,px,py);draw()}
 const ptrs=new Map();let pinch=null;
 mapEl.addEventListener("pointerdown",e=>{mapEl.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===2)pinch=pinchState()});
 mapEl.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-  if(ptrs.size===1){view.cx-=(e.clientX-prev[0])*view.mpp;view.cy-=(e.clientY-prev[1])*view.mpp;setFollow(false);draw()}
-  else if(ptrs.size===2&&pinch){const s=pinchState(),r=mapEl.getBoundingClientRect();zoomAt(s.mx-r.left,s.my-r.top,s.d/pinch.d);view.cx-=(s.mx-pinch.mx)*view.mpp;view.cy-=(s.my-pinch.my)*view.mpp;pinch=s;setFollow(false)}});
-const pup=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
+  if(ptrs.size===1){const ddx=e.clientX-prev[0],ddy=e.clientY-prev[1];view.cx-=(ddx*CR+ddy*SR)*view.mpp;view.cy-=(-ddx*SR+ddy*CR)*view.mpp;setFollow(false);draw()}
+  else if(ptrs.size===2&&pinch){const s=pinchState(),r=mapEl.getBoundingClientRect();
+    const [wx,wy]=atPx(pinch.mx-r.left,pinch.my-r.top);let da=s.a-pinch.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+    rotSet(rot+da);view.mpp=Math.min(80,Math.max(.6,view.mpp*pinch.d/s.d));anchor(wx,wy,s.mx-r.left,s.my-r.top);pinch=s;setFollow(false);draw()}});
+const pup=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){if(pinch&&Math.abs(rot)<.09){const r=mapEl.getBoundingClientRect(),[wx,wy]=atPx(W/2,H/2);rotSet(0);anchor(wx,wy,W/2,H/2);draw()}pinch=null}};
 mapEl.addEventListener("pointerup",pup);mapEl.addEventListener("pointercancel",pup);
-function pinchState(){const p=[...ptrs.values()];return{d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2}}
+function pinchState(){const p=[...ptrs.values()];return{a:Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0]),d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1,mx:(p[0][0]+p[1][0])/2,my:(p[0][1]+p[1][1])/2}}
 mapEl.addEventListener("wheel",e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.25:.8)},{passive:false});
 mapEl.addEventListener("dblclick",e=>{const r=mapEl.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,2)});
 $("#zin").onclick=()=>zoomAt(W/2,H/2,1.6);$("#zout").onclick=()=>zoomAt(W/2,H/2,1/1.6);
+$("#compass").onclick=()=>{const [wx,wy]=atPx(W/2,H/2);rotSet(0);anchor(wx,wy,W/2,H/2);draw()};
 $("#fit").onclick=()=>{setFollow(false);fitDay(active)};
 window.addEventListener("resize",draw);
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{draw();renderProfile()})}catch(e){}
@@ -614,14 +622,11 @@ function selectDay(n,fit){if(fit){stopSim();setFollow(false)}active=n;posAlong=n
 function renderSheet(){
   const d=DAYS.find(x=>x.n===active);
   $("#s-title").textContent=`${d.from} to ${d.to}`;
-  $("#s-sub").textContent=d.sub||d.trails.map(cap).join(" then ")+" trail";
   $("#s-stats").innerHTML=[[(TRIP.approx&&!d.gpx?"≈":"")+kmStr(d.km&&!d.gpx?d.km*1000:d.len),"distance"],[d.time,"walking"],[(d.eleEst&&!d.gpx?"≈":"")+"+"+Math.round(d.up/10)*10+" m","climb"],(Math.round(d.dn/10)*10<20?[Math.round(Math.max(...d.ele))+" m","high point"]:[(d.eleEst&&!d.gpx?"≈":"")+"−"+Math.round(d.dn/10)*10+" m","descent"])].map(s=>`<div class="stat"><strong>${s[0]}</strong><span>${s[1]}</span></div>`).join("");
   renderProfile();
-  $("#s-route").innerHTML=`<p class="sub" style="margin:6px 0 0">${esc(d.full)}</p>
-    <ol class="stops">${d.stopsAt.map(s=>`<li class="${s.hut||s.camp||s.summit?"hut":""}"><span>${esc(s.name)}</span><span class="km">${kmStr(s.along*d.scale)}${s.t?", "+s.t:""}</span></li>`).join("")}</ol>
+  $("#s-route").innerHTML=`<ol class="stops">${d.stopsAt.map(s=>`<li class="${s.hut||s.camp||s.summit?"hut":""}"><span>${esc(s.name)}</span><span class="km">${kmStr(s.along*d.scale)}${s.t?", "+s.t:""}</span></li>`).join("")}</ol>
     <ul class="notes">${d.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
-    <p class="sub" style="margin-top:10px">${d.gpx?"Using your GPX file for this day.":"Have a GPX file for this day? Load it to replace the line."}</p>
-    <div class="row-btns"><label class="btn filebtn">${d.gpx?"Replace GPX":"Load GPX"}<input type="file" accept=".gpx,application/gpx+xml,text/xml" id="gpxin"></label>${d.gpx?`<button class="btn" id="gpxclr">Remove GPX</button>`:""}</div>`;
+    <div class="row-btns" style="margin-top:10px"><label class="btn filebtn">${d.gpx?"Replace GPX":"Load GPX"}<input type="file" accept=".gpx,application/gpx+xml,text/xml" id="gpxin"></label>${d.gpx?`<button class="btn" id="gpxclr">Remove GPX</button>`:""}</div>`;
   $("#gpxin").onchange=e=>loadGpx(e.target.files[0],d.n);
   if($("#gpxclr"))$("#gpxclr").onclick=()=>{store.del(PFX+"gpx.d"+d.n);prep(d);renderSheet();draw()};
   if(me)updateProgress();else updatePill();
@@ -639,13 +644,14 @@ function loadGpx(f,n){if(!f)return;f.text().then(txt=>{const doc=new DOMParser()
   if(arr.length<2){toast("No track points found in that file");return}
   const step=Math.max(1,Math.floor(arr.length/1500));store.set(PFX+"gpx.d"+n,arr.filter((_,i)=>i%step===0||i===arr.length-1));
   const d=DAYS.find(x=>x.n===n);prep(d);renderSheet();fitDay(n);toast("GPX loaded for Day "+n)})}
-$("#handle").onclick=()=>{const c=$("#sheet").classList.toggle("collapsed");$("#handle").setAttribute("aria-expanded",!c);draw()};
+function showInfo(v){$("#sheet").classList.toggle("hidden",!v);$("#infob").classList.toggle("off",v);draw()}
+$("#handle").onclick=()=>showInfo(false);$("#infob").onclick=()=>showInfo(true);
 
 /* ---------- location ---------- */
 function setFollow(v){follow=v;$("#loc").classList.toggle("active",v)}
 function onFix(lat,lon,acc,heading,sim){
   me={xy:toXY(lat,lon),lat,lon,acc:acc||15,heading};meTime=new Date();meSim=!!sim;
-  if(follow){view.cx=me.xy[0];view.cy=me.xy[1]+sheetH()/2*view.mpp}
+  if(follow){const o=followOff();view.cx=me.xy[0]+o[0];view.cy=me.xy[1]+o[1]}
   updateProgress();draw();if($("#sos-ov").classList.contains("on"))renderSOS();
 }
 function updateProgress(){
@@ -659,18 +665,18 @@ function updateProgress(){
 }
 function updatePill(offDist,other){
   let h="";
-  if(tileTemplate()&&!store.get(PFX+"tiles.done",null)&&navigator.onLine&&!dl)h+=`<div id="dlprompt" style="cursor:pointer"><b>Save the topo map for offline use.</b> Tap here, then Download.</div>`;if(TRIP.approx)h+=`<div>Approximate route line. Follow the path shown on the map.</div>`;if(offDist!=null)h+=`<div class="warn" role="alert">Off route by ${fmtKm(offDist)}${other?`. Switch to Day ${other.n}?`:""}</div>`;
+  if(tileTemplate()&&!store.get(PFX+"tiles.done",null)&&navigator.onLine&&!dl)h+=`<div id="dlprompt" style="cursor:pointer"><b>Save the topo map for offline use.</b> Tap here, then Download.</div>`;if(offDist!=null)h+=`<div class="warn" role="alert">Off route by ${fmtKm(offDist)}${other?`. Switch to Day ${other.n}?`:""}</div>`;
   $("#pill").innerHTML=h;const dp=$("#dlprompt");if(dp)dp.onclick=()=>$("#setb").click();const w=$("#pill .warn");if(w&&other){w.style.cursor="pointer";w.onclick=()=>selectDay(other.n,false)}
 }
 function watchGPS(){
-  if(!("geolocation" in navigator)){$("#s-gps").textContent="This browser can't share location.";return false}
+  if(!("geolocation" in navigator)){toast("This browser can't share location.");return false}
   if(watchId!=null)return true;
   watchId=navigator.geolocation.watchPosition(p=>{if(!simTimer)onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.heading,false)},
-    err=>{const m=err.code===1?"Location is blocked. Allow location for this page in your browser settings.":"No GPS fix yet. Move into the open and wait a minute.";$("#s-gps").textContent=m;if($("#sos-ov").classList.contains("on"))renderSOS(m);watchId=null},
+    err=>{const m=err.code===1?"Location is blocked. Allow location for this page in your browser settings.":"No GPS fix yet. Move into the open and wait a minute.";$("#s-gps").textContent=m;toast(m);if($("#sos-ov").classList.contains("on"))renderSOS(m);watchId=null},
     {enableHighAccuracy:true,maximumAge:5000,timeout:60000});
   return true;
 }
-function startGPS(){stopSim();setFollow(true);if(watchGPS()&&!me)$("#s-gps").textContent="Finding your position. GPS works without phone signal, but give it a minute in the open.";if(me){view.cx=me.xy[0];view.cy=me.xy[1];draw()}}
+function startGPS(){stopSim();setFollow(true);if(watchGPS()&&!me)$("#s-gps").textContent="Finding your position…";if(me){view.cx=me.xy[0];view.cy=me.xy[1];draw()}}
 $("#loc").onclick=()=>{if(follow&&me)setFollow(false);else startGPS()};
 $("#b-loc").onclick=startGPS;
 function stopSim(){if(simTimer){clearInterval(simTimer);simTimer=null;$("#b-sim").textContent="Simulate a walk";if(meSim){me=null;posAlong=null}setFollow(false);$("#s-gps").textContent="Simulation stopped.";updatePill();renderProfile();draw()}}
@@ -757,7 +763,7 @@ function renderPackSum(){
 }
 function renderPack(){
   renderPackSum();const total=pack.length;
-  if(!total){$("#pk-list").innerHTML=`<div class="empty">Your list is empty. Type an item above and press Add.</div>`;$("#pk-tools").innerHTML="";return}
+  if(!total){$("#pk-list").innerHTML=`<div class="empty">Nothing here yet.</div>`;$("#pk-tools").innerHTML="";return}
   $("#pk-list").innerHTML=pack.map(i=>`<div class="pitem ${i.packed?"packed":""}" data-id="${i.id}">
       <input type="checkbox" ${i.packed?"checked":""} aria-label="Packed: ${esc(i.name)}" data-f="packed">
       <input class="name" value="${esc(i.name)}" aria-label="Item name" data-f="name">
@@ -850,7 +856,7 @@ function renderCostSummary(){
   $("#c-clear").onclick=()=>{if(confirm("Delete every cost? This can't be undone.")){exps=[];saveExps();resetForm();renderCostSummary();renderExpList()}};
 }
 function renderExpList(){
-  if(!exps.length){$("#c-list").innerHTML=`<div class="empty">No costs yet. Add the first one above, for example a hut booking or bus tickets.</div>`;return}
+  if(!exps.length){$("#c-list").innerHTML=`<div class="empty">No costs yet.</div>`;return}
   const list=[...exps].sort((a,b)=>(b.ts||0)-(a.ts||0));
   $("#c-list").innerHTML=`<h3 class="pagehead" style="font-size:22px;margin-top:18px">All costs</h3>`+list.map(e=>`<div class="exp" tabindex="0" role="button" data-id="${e.id}" aria-label="Edit ${esc(e.desc)}">
     <div class="d">${esc(e.desc)}</div><div class="a"${e.amt==null?' style="color:var(--ink-2)"':""}>${amtStr(e)}</div>
@@ -931,7 +937,6 @@ document.querySelectorAll(".tabs button[data-p]").forEach(b=>b.onclick=()=>showT
 $("#tab-home").onclick=()=>{location.hash=""};
 
 /* ---------- start ---------- */
-if(innerHeight<900){$("#sheet").classList.add("collapsed");$("#handle").setAttribute("aria-expanded","false")}
 renderChips();if(DAYS.length===1)$("#chips").style.display="none";renderSheet();renderPack();renderAllCosts();resetForm();
 requestAnimationFrame(()=>fitDay(active));
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
