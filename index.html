@@ -540,7 +540,7 @@ function render(){
   ctx.fillStyle=C.paper;ctx.fillRect(0,0,W,H);
   const step=view.mpp<12?1000:5000,RX=(rot?Math.hypot(W,H)/2:W/2)*view.mpp,RY=(rot?Math.hypot(W,H)/2:H/2)*view.mpp,x0=view.cx-RX,x1=view.cx+RX,y0=view.cy-RY,y1=view.cy+RY;
   ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rot);ctx.translate(-W/2,-H/2);
-  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rot);ctx.translate(-W/2,-H/2);const topo=drawTiles(x0,y0,x1,y1);ctx.restore();
+  const topo=drawTiles(x0,y0,x1,y1);
   // grid
   ctx.strokeStyle=topo?"rgba(0,0,0,0)":C.grid;ctx.lineWidth=1;ctx.beginPath();
   const gx0=sx(x0),gx1=sx(x1),gy0=sy(y0),gy1=sy(y1);
